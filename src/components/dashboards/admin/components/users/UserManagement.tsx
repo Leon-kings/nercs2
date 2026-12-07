@@ -32,7 +32,6 @@ import {
   KeyboardArrowLeft as KeyboardArrowLeftIcon,
   KeyboardArrowRight as KeyboardArrowRightIcon,
   MoreVert as MoreVertIcon,
-  LockReset as LockResetIcon,
 } from "@mui/icons-material";
 
 /* ============================================================
@@ -73,7 +72,7 @@ class UserManagementErrorBoundary extends React.Component<
             <h2 className="text-white font-bold text-lg sm:text-xl">
               User Management failed to load
             </h2>
-            <p className="text-gray-400 text-xs sm:text-sm break-words">
+            <p className="text-gray-400 text-xs sm:text-sm wrap-break-word">
               {this.state.message || "An unexpected error occurred."}
             </p>
             <button
@@ -716,8 +715,8 @@ const UserManagementInner: React.FC = () => {
             backgroundSize: "40px 40px",
           }}
         />
-        <div className="absolute top-0 right-1/4 w-[280px] h-[280px] sm:w-[500px] sm:h-[500px] bg-blue-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-1/4 w-[240px] h-[240px] sm:w-[400px] sm:h-[400px] bg-blue-400/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-1/4 w-70 h-70 sm:w-125 sm:h-125 bg-blue-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-1/4 w-60 h-60 sm:w-100 sm:h-100 bg-blue-400/5 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10 max-w-screen-4xl mx-auto px-2 xs:px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 4k:px-16 py-4 xs:py-6 sm:py-8 md:py-10 lg:py-12">
@@ -732,7 +731,7 @@ const UserManagementInner: React.FC = () => {
             <div className="flex items-center space-x-2.5 xs:space-x-3">
               <motion.div
                 variants={itemVariants}
-                className="w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 bg-blue-400 rounded-xl flex items-center justify-center shadow-lg shadow-blue-400/20 flex-shrink-0"
+                className="w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 bg-blue-400 rounded-xl flex items-center justify-center shadow-lg shadow-blue-400/20 shrink-0"
               >
                 <PeopleIcon className="w-5 h-5 xs:w-6 xs:h-6 sm:w-7 sm:h-7 text-black" />
               </motion.div>
@@ -979,7 +978,7 @@ const UserManagementInner: React.FC = () => {
                     >
                       <td className="py-2.5 px-3">
                         <div className="flex items-center space-x-2.5">
-                          <div className="w-8 h-8 rounded-full bg-blue-400/10 border border-blue-400/20 flex items-center justify-center text-blue-400 font-bold text-xs flex-shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-blue-400/10 border border-blue-400/20 flex items-center justify-center text-blue-400 font-bold text-xs shrink-0">
                             {user.name.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
@@ -989,7 +988,7 @@ const UserManagementInner: React.FC = () => {
                               </span>
                               {user.emailVerified && (
                                 <VerifiedIcon
-                                  className="w-3.5 h-3.5 text-blue-400 flex-shrink-0"
+                                  className="w-3.5 h-3.5 text-blue-400 shrink-0"
                                   titleAccess="Email verified"
                                 />
                               )}
@@ -1001,7 +1000,7 @@ const UserManagementInner: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-2.5 px-3">
-                        <div className="text-gray-300 text-[10px] xs:text-xs truncate max-w-[200px]">
+                        <div className="text-gray-300 text-[10px] xs:text-xs truncate max-w-50">
                           {user.email}
                         </div>
                         <div className="text-gray-500 text-[9px] xs:text-[10px]">
@@ -1093,7 +1092,7 @@ const UserManagementInner: React.FC = () => {
                 className="p-2.5 xs:p-3 bg-gray-900/50 border border-gray-800 rounded-xl relative"
               >
                 <div className="flex items-start space-x-2.5">
-                  <div className="w-9 h-9 xs:w-10 xs:h-10 rounded-full bg-blue-400/10 border border-blue-400/20 flex items-center justify-center text-blue-400 font-bold text-xs xs:text-sm flex-shrink-0">
+                  <div className="w-9 h-9 xs:w-10 xs:h-10 rounded-full bg-blue-400/10 border border-blue-400/20 flex items-center justify-center text-blue-400 font-bold text-xs xs:text-sm shrink-0">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -1103,27 +1102,27 @@ const UserManagementInner: React.FC = () => {
                       </span>
                       {user.emailVerified && (
                         <VerifiedIcon
-                          className="w-3.5 h-3.5 text-blue-400 flex-shrink-0"
+                          className="w-3.5 h-3.5 text-blue-400 shrink-0"
                           titleAccess="Email verified"
                         />
                       )}
                     </div>
                     <div className="flex items-center space-x-1 text-gray-500 text-[9px] xs:text-[10px] sm:text-xs mt-0.5">
-                      <EmailIcon className="w-3 h-3 flex-shrink-0" />
+                      <EmailIcon className="w-3 h-3 shrink-0" />
                       <span className="truncate">{user.email}</span>
                     </div>
                     <div className="flex items-center space-x-1 text-gray-500 text-[9px] xs:text-[10px] sm:text-xs">
-                      <PhoneIcon className="w-3 h-3 flex-shrink-0" />
+                      <PhoneIcon className="w-3 h-3 shrink-0" />
                       <span>{user.phone}</span>
                     </div>
                     <div className="flex items-center space-x-1 text-gray-500 text-[9px] xs:text-[10px] sm:text-xs">
-                      <LocationIcon className="w-3 h-3 flex-shrink-0" />
+                      <LocationIcon className="w-3 h-3 shrink-0" />
                       <span className="truncate">{user.neighborhood}</span>
                     </div>
                   </div>
 
                   {/* Action menu */}
-                  <div className="relative flex-shrink-0">
+                  <div className="relative shrink-0">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -1283,7 +1282,7 @@ const UserManagementInner: React.FC = () => {
                   <button
                     key={p}
                     onClick={() => setCurrentPage(p)}
-                    className={`min-w-[24px] xs:min-w-[28px] sm:min-w-[32px] h-6 xs:h-7 sm:h-8 px-1 xs:px-1.5 rounded-lg text-[10px] xs:text-xs sm:text-sm font-semibold transition-colors ${
+                    className={`min-w-6 xs:min-w-[28px] sm:min-w-8 h-6 xs:h-7 sm:h-8 px-1 xs:px-1.5 rounded-lg text-[10px] xs:text-xs sm:text-sm font-semibold transition-colors ${
                       safeCurrentPage === p
                         ? "bg-blue-400 text-black"
                         : "bg-gray-950 border border-gray-700 text-gray-300 hover:border-blue-400 hover:text-blue-400"
@@ -1333,9 +1332,9 @@ const UserManagementInner: React.FC = () => {
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
-                <div className="flex items-center justify-between p-3 xs:p-3.5 sm:p-4 border-b border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-between p-3 xs:p-3.5 sm:p-4 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-2 min-w-0">
-                    <div className="w-8 h-8 xs:w-9 xs:h-9 bg-blue-400 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 xs:w-9 xs:h-9 bg-blue-400 rounded-lg flex items-center justify-center shrink-0">
                       {modalType === "create" && (
                         <PersonAddIcon className="w-4 h-4 xs:w-5 xs:h-5 text-black" />
                       )}
@@ -1374,7 +1373,7 @@ const UserManagementInner: React.FC = () => {
                     whileHover={{ scale: 1.1, rotate: 90 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={closeModal}
-                    className="p-1 text-gray-400 hover:text-white transition-colors flex-shrink-0"
+                    className="p-1 text-gray-400 hover:text-white transition-colors shrink-0"
                     aria-label="Close"
                   >
                     <CloseIcon className="w-5 h-5" />
@@ -1537,7 +1536,7 @@ const UserManagementInner: React.FC = () => {
                   {modalType === "view" && selectedUser && (
                     <div className="space-y-2.5 xs:space-y-3">
                       <div className="flex items-center space-x-3 p-3 bg-gray-950 border border-gray-800 rounded-lg">
-                        <div className="w-12 h-12 xs:w-14 xs:h-14 rounded-full bg-blue-400/10 border border-blue-400/20 flex items-center justify-center text-blue-400 font-bold text-lg flex-shrink-0">
+                        <div className="w-12 h-12 xs:w-14 xs:h-14 rounded-full bg-blue-400/10 border border-blue-400/20 flex items-center justify-center text-blue-400 font-bold text-lg shrink-0">
                           {selectedUser.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
@@ -1546,7 +1545,7 @@ const UserManagementInner: React.FC = () => {
                               {selectedUser.name}
                             </h3>
                             {selectedUser.emailVerified && (
-                              <VerifiedIcon className="w-4 h-4 text-blue-400 flex-shrink-0" />
+                              <VerifiedIcon className="w-4 h-4 text-blue-400 shrink-0" />
                             )}
                           </div>
                           <p className="text-gray-500 text-[10px] xs:text-xs truncate">
@@ -1651,7 +1650,7 @@ const UserManagementInner: React.FC = () => {
 
                 {/* Footer for view */}
                 {modalType === "view" && (
-                  <div className="flex items-center justify-end space-x-2 p-3 xs:p-4 border-t border-gray-800 flex-shrink-0">
+                  <div className="flex items-center justify-end space-x-2 p-3 xs:p-4 border-t border-gray-800 shrink-0">
                     <button
                       onClick={() => {
                         if (selectedUser) openEdit(selectedUser);
@@ -1860,7 +1859,7 @@ const DetailRow: React.FC<{
       {icon}
       <span>{label}</span>
     </div>
-    <span className="text-white text-[10px] xs:text-xs sm:text-sm block break-words">
+    <span className="text-white text-[10px] xs:text-xs sm:text-sm block wrap-break-word">
       {value}
     </span>
   </div>

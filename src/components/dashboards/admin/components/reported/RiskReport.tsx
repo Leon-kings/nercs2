@@ -19,7 +19,6 @@ import {
   CheckCircle as CheckCircleIcon,
   ErrorOutlined as ErrorOutlineIcon,
   Search as SearchIcon,
-  FilterList as FilterIcon,
   Refresh as RefreshIcon,
   Map as MapIcon,
   LocationOn as LocationIcon,
@@ -28,21 +27,12 @@ import {
   PriorityHigh as PriorityIcon,
   AccessTime as AccessTimeIcon,
   Person as PersonIcon,
-  SupportAgent as ResponderIcon,
-  Timeline as TimelineIcon,
   Info as InfoIcon,
   Warning as WarningIcon,
-  Emergency as EmergencyIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
   GpsFixed as GpsFixedIcon,
   ContentCopy as CopyIcon,
-  OpenInNew as OpenInNewIcon,
   Save as SaveIcon,
-  PhotoCamera as PhotoIcon,
-  Description as DocumentIcon,
-  Layers as LayersIcon,
-  ZoomIn as ZoomInIcon,
-  ZoomOut as ZoomOutIcon,
 } from "@mui/icons-material";
 
 /* ============================================================
@@ -83,7 +73,7 @@ class ReportsErrorBoundary extends React.Component<
             <h2 className="text-white font-bold text-lg sm:text-xl">
               Reports page failed to load
             </h2>
-            <p className="text-gray-400 text-xs sm:text-sm break-words">
+            <p className="text-gray-400 text-xs sm:text-sm wrap-break-word">
               {this.state.message || "An unexpected error occurred."}
             </p>
             <button
@@ -1084,8 +1074,8 @@ const ReportRiskManagementInner: React.FC = () => {
             backgroundSize: "40px 40px",
           }}
         />
-        <div className="absolute top-0 right-1/4 w-[280px] h-[280px] sm:w-[500px] sm:h-[500px] bg-blue-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-1/4 w-[240px] h-[240px] sm:w-[400px] sm:h-[400px] bg-blue-400/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-1/4 w-70 h-70 sm:w-125 sm:h-125 bg-blue-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-1/4 w-60 h-60 sm:w-100 sm:h-100 bg-blue-400/5 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10 max-w-screen-4xl mx-auto px-2 xs:px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 4k:px-16 py-4 xs:py-6 sm:py-8 md:py-10 lg:py-12">
@@ -1100,7 +1090,7 @@ const ReportRiskManagementInner: React.FC = () => {
             <div className="flex items-center space-x-2.5 xs:space-x-3">
               <motion.div
                 variants={itemVariants}
-                className="w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 bg-blue-400 rounded-xl flex items-center justify-center shadow-lg shadow-blue-400/20 flex-shrink-0"
+                className="w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 bg-blue-400 rounded-xl flex items-center justify-center shadow-lg shadow-blue-400/20 shrink-0"
               >
                 <ReportProblemIcon className="w-5 h-5 xs:w-6 xs:h-6 sm:w-7 sm:h-7 text-black" />
               </motion.div>
@@ -1189,7 +1179,7 @@ const ReportRiskManagementInner: React.FC = () => {
         >
           <div className="flex flex-col sm:flex-row gap-2">
             {/* View toggle */}
-            <div className="flex bg-gray-950 border border-gray-700 rounded-lg overflow-hidden flex-shrink-0">
+            <div className="flex bg-gray-950 border border-gray-700 rounded-lg overflow-hidden shrink-0">
               <button
                 onClick={() => setViewMode("table")}
                 className={`flex-1 sm:flex-none px-2.5 xs:px-3 py-1.5 text-[10px] xs:text-xs font-semibold transition-colors ${
@@ -1253,7 +1243,7 @@ const ReportRiskManagementInner: React.FC = () => {
             </select>
 
             {/* Mine only */}
-            <label className="flex items-center space-x-1.5 px-2 py-1.5 bg-gray-950 border border-gray-700 rounded-lg cursor-pointer flex-shrink-0">
+            <label className="flex items-center space-x-1.5 px-2 py-1.5 bg-gray-950 border border-gray-700 rounded-lg cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={mineOnly}
@@ -1366,7 +1356,7 @@ const ReportRiskManagementInner: React.FC = () => {
                             </div>
                           </td>
                           <td className="py-2.5 px-3">
-                            <div className="text-white text-[11px] xs:text-xs truncate max-w-[260px]">
+                            <div className="text-white text-[11px] xs:text-xs truncate max-w-65">
                               {r.title}
                             </div>
                             <div className="text-gray-500 text-[9px] xs:text-[10px]">
@@ -1391,7 +1381,7 @@ const ReportRiskManagementInner: React.FC = () => {
                               {r.status}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-gray-300 text-[10px] xs:text-xs hidden lg:table-cell truncate max-w-[180px]">
+                          <td className="py-2.5 px-3 text-gray-300 text-[10px] xs:text-xs hidden lg:table-cell truncate max-w-45">
                             {r.location}
                           </td>
                           <td className="py-2.5 px-3">
@@ -1522,7 +1512,7 @@ const ReportRiskManagementInner: React.FC = () => {
           className="p-2.5 xs:p-3 bg-blue-950/20 border border-blue-900/30 rounded-xl"
         >
           <div className="flex items-start space-x-2">
-            <InfoIcon className="w-4 h-4 xs:w-5 xs:h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+            <InfoIcon className="w-4 h-4 xs:w-5 xs:h-5 text-blue-400 shrink-0 mt-0.5" />
             <p className="text-gray-400 text-[10px] xs:text-xs sm:text-sm leading-relaxed">
               <span className="text-blue-400 font-semibold">Visibility:</span>{" "}
               Reports you create appear on the shared map and are visible to
@@ -1559,9 +1549,9 @@ const ReportRiskManagementInner: React.FC = () => {
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
-                <div className="flex items-center justify-between p-3 xs:p-3.5 sm:p-4 border-b border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-between p-3 xs:p-3.5 sm:p-4 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-2 min-w-0">
-                    <div className="w-8 h-8 xs:w-9 xs:h-9 bg-blue-400 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 xs:w-9 xs:h-9 bg-blue-400 rounded-lg flex items-center justify-center shrink-0">
                       {modalType === "create" && (
                         <AddIcon className="w-4 h-4 xs:w-5 xs:h-5 text-black" />
                       )}
@@ -1600,7 +1590,7 @@ const ReportRiskManagementInner: React.FC = () => {
                     whileHover={{ scale: 1.1, rotate: 90 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={closeModal}
-                    className="p-1 text-gray-400 hover:text-white transition-colors flex-shrink-0"
+                    className="p-1 text-gray-400 hover:text-white transition-colors shrink-0"
                     aria-label="Close"
                   >
                     <CloseIcon className="w-5 h-5" />
@@ -1995,7 +1985,7 @@ const ReportRiskManagementInner: React.FC = () => {
 
                 {/* Footer */}
                 {modalType === "view" && (
-                  <div className="flex items-center justify-end space-x-2 p-3 xs:p-4 border-t border-gray-800 flex-shrink-0">
+                  <div className="flex items-center justify-end space-x-2 p-3 xs:p-4 border-t border-gray-800 shrink-0">
                     <button
                       onClick={() => {
                         if (selectedReport) openEdit(selectedReport);

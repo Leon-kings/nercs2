@@ -4,7 +4,6 @@ import { motion, AnimatePresence, type Variants } from "framer-motion";
 import {
   Emergency as EmergencyIcon,
   ReportProblem as ReportProblemIcon,
-  Dashboard as DashboardIcon,
   Login as LoginIcon,
   PersonAdd as PersonAddIcon,
   ArrowForward as ArrowForwardIcon,
@@ -721,14 +720,14 @@ export const Hero: React.FC = () => {
             variants={pulseVariants}
             initial="initial"
             animate="animate"
-            className="absolute top-0 left-1/4 w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] md:w-[700px] md:h-[700px] bg-blue-500/10 rounded-full blur-3xl"
+            className="absolute top-0 left-1/4 w-75 h-75 sm:w-125 sm:h-125 md:w-175 md:h-175 bg-blue-500/10 rounded-full blur-3xl"
           />
           <motion.div
             variants={pulseVariants}
             initial="initial"
             animate="animate"
             transition={{ delay: 1.5 }}
-            className="absolute bottom-0 right-1/4 w-[250px] h-[250px] sm:w-[400px] sm:h-[400px] md:w-[550px] md:h-[550px] bg-blue-400/5 rounded-full blur-3xl"
+            className="absolute bottom-0 right-1/4 w-62.5 h-62.5 sm:w-100 sm:h-100 md:w-137.5 md:h-137.5 bg-blue-400/5 rounded-full blur-3xl"
           />
           <motion.div
             variants={floatVariants}
@@ -794,7 +793,7 @@ export const Hero: React.FC = () => {
                 variants={itemVariants}
                 className="flex items-start space-x-2 p-2.5 sm:p-3 bg-black border border-gray-800 rounded-lg max-w-xl mx-auto lg:mx-0"
               >
-                <EmergencyIcon className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <EmergencyIcon className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 shrink-0 mt-0.5" />
                 <p className="text-gray-300 text-[10px] xs:text-xs sm:text-sm leading-relaxed text-left">
                   <span className="text-red-500 font-bold">
                     Not a replacement
@@ -1129,7 +1128,7 @@ export const Hero: React.FC = () => {
                       key={cap}
                       className="flex items-start space-x-1.5 text-gray-500 text-[9px] xs:text-[10px] sm:text-xs"
                     >
-                      <CheckCircleIcon className="w-3 h-3 text-blue-400 flex-shrink-0 mt-0.5" />
+                      <CheckCircleIcon className="w-3 h-3 text-blue-400 shrink-0 mt-0.5" />
                       <span>{cap}</span>
                     </li>
                   ))}
@@ -1148,7 +1147,7 @@ export const Hero: React.FC = () => {
           >
             <div className="inline-flex flex-col xs:flex-row items-center gap-2.5 xs:gap-3 p-3 sm:p-4 bg-black border border-blue-400/30 rounded-xl">
               <div className="flex items-center space-x-2 text-left">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-blue-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-blue-500 rounded-lg flex items-center justify-center shrink-0">
                   <PublicIcon className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
                 </div>
                 <div>
@@ -1772,10 +1771,10 @@ export const Hero: React.FC = () => {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60]"
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-60"
               onClick={closeStatusModal}
             />
-            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
               <motion.div
                 variants={modalVariants}
                 initial="hidden"

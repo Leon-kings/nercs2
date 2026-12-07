@@ -682,14 +682,14 @@ export const NotFound: React.FC = () => {
             variants={pulseVariants}
             initial="initial"
             animate="animate"
-            className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] md:w-[700px] md:h-[700px] bg-blue-500/10 rounded-full blur-3xl"
+            className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-75 h-75 sm:w-125 sm:h-125 md:w-175 md:h-175 bg-blue-500/10 rounded-full blur-3xl"
           />
           <motion.div
             variants={pulseVariants}
             initial="initial"
             animate="animate"
             transition={{ delay: 1 }}
-            className="absolute bottom-1/4 right-1/4 w-[200px] h-[200px] sm:w-[350px] sm:h-[350px] md:w-[450px] md:h-[450px] bg-blue-400/5 rounded-full blur-3xl"
+            className="absolute bottom-1/4 right-1/4 w-50 h-50 sm:w-87.5 sm:h-87.5 md:w-112.5 md:h-112.5 bg-blue-400/5 rounded-full blur-3xl"
           />
         </div>
 
@@ -699,7 +699,7 @@ export const NotFound: React.FC = () => {
             variants={containerVariants}
             initial="hidden"
             animate="visible"
-            className="w-full max-w-screen-md lg:max-w-screen-lg xl:max-w-4xl mx-auto"
+            className="w-full max-w-3xl lg:max-w-5xl xl:max-w-4xl mx-auto"
           >
             {/* 404 Visual */}
             <motion.div
@@ -881,7 +881,7 @@ export const NotFound: React.FC = () => {
                 {quickLinks.map((link) => {
                   const content = (
                     <>
-                      <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-blue-400/10 border border-blue-400/20 rounded-lg flex items-center justify-center text-blue-400 group-hover:bg-blue-400 group-hover:text-black transition-colors">
+                      <div className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-blue-400/10 border border-blue-400/20 rounded-lg flex items-center justify-center text-blue-400 group-hover:bg-blue-400 group-hover:text-black transition-colors">
                         {link.icon}
                       </div>
                       <div className="flex flex-col min-w-0">
@@ -930,7 +930,7 @@ export const NotFound: React.FC = () => {
             {/* Emergency Notice — red only for critical case */}
             <motion.div variants={itemVariants} className="mx-2">
               <div className="flex items-start space-x-2.5 sm:space-x-3 p-3 sm:p-4 bg-black border border-red-900/50 rounded-xl">
-                <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-red-500/10 border border-red-500/30 rounded-lg flex items-center justify-center">
+                <div className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-red-500/10 border border-red-500/30 rounded-lg flex items-center justify-center">
                   <EmergencyIcon className="w-5 h-5 sm:w-6 sm:h-6 text-red-400" />
                 </div>
                 <div className="flex flex-col">
@@ -1582,10 +1582,10 @@ export const NotFound: React.FC = () => {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60]"
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-60"
               onClick={closeStatusModal}
             />
-            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
               <motion.div
                 variants={modalVariants}
                 initial="hidden"

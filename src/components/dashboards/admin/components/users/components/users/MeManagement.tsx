@@ -7,12 +7,10 @@ import {
   Person as PersonIcon,
   Edit as EditIcon,
   Save as SaveIcon,
-  Close as CloseIcon,
   CheckCircle as CheckCircleIcon,
   ErrorOutlined as ErrorOutlineIcon,
   Visibility as VisibilityIcon,
   VisibilityOff as VisibilityOffIcon,
-  Email as EmailIcon,
   Phone as PhoneIcon,
   LocationOn as LocationIcon,
   Shield as ShieldIcon,
@@ -340,8 +338,8 @@ const MeManagementInner: React.FC = () => {
       {/* Background Grid */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: `linear-gradient(#3b82f6 1px, transparent 1px), linear-gradient(90deg, #3b82f6 1px, transparent 1px)`, backgroundSize: "40px 40px" }} />
-        <div className="absolute top-0 right-1/4 w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] bg-blue-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-1/4 w-[250px] h-[250px] sm:w-[400px] sm:h-[400px] bg-blue-400/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-1/4 w-75 h-75 sm:w-125 sm:h-125 bg-blue-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-1/4 w-62.5 h-62.5 sm:w-100 sm:h-100 bg-blue-400/5 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12">
@@ -362,13 +360,13 @@ const MeManagementInner: React.FC = () => {
         <AnimatePresence>
           {successMessage && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="mb-6 p-3 bg-green-950/40 border border-green-900/50 rounded-xl flex items-start space-x-2">
-              <CheckCircleIcon className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+              <CheckCircleIcon className="w-5 h-5 text-green-400 shrink-0 mt-0.5" />
               <p className="text-green-400 text-sm font-medium">{successMessage}</p>
             </motion.div>
           )}
           {errorMessage && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="mb-6 p-3 bg-red-950/40 border border-red-900/50 rounded-xl flex items-start space-x-2">
-              <WarningIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+              <WarningIcon className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
               <p className="text-red-400 text-sm font-medium">{errorMessage}</p>
             </motion.div>
           )}
@@ -378,7 +376,7 @@ const MeManagementInner: React.FC = () => {
           {/* Left Column - Quick Info */}
           <motion.div variants={itemVariants} initial="hidden" animate="visible" className="md:col-span-1 space-y-4">
             <div className="bg-gray-900/50 border border-gray-800 rounded-2xl p-5 text-center sm:text-left">
-              <div className="w-20 h-20 mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-bold text-3xl shadow-lg mb-4">
+              <div className="w-20 h-20 mx-auto sm:mx-0 rounded-full bg-linear-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-bold text-3xl shadow-lg mb-4">
                 {profile.name.charAt(0).toUpperCase()}
               </div>
               <h2 className="text-white font-bold text-lg">{profile.name}</h2>

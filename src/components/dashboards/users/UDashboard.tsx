@@ -78,7 +78,7 @@ class UserDashboardErrorBoundary extends React.Component<
             <h2 className="text-white font-bold text-xl">
               Dashboard failed to load
             </h2>
-            <p className="text-gray-400 text-sm break-words">
+            <p className="text-gray-400 text-sm wrap-break-word">
               {this.state.message || "An unexpected error occurred."}
             </p>
             <div className="flex flex-col sm:flex-row gap-2 justify-center">
@@ -593,7 +593,7 @@ const UserDashboardInner: React.FC = () => {
 
   const [reports, setReports] = useState<MyReport[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [, setIsLoading] = useState(false);
 
   const [modalType, setModalType] = useState<ModalType>(null);
   const [modalTitle, setModalTitle] = useState("");
@@ -760,8 +760,8 @@ const UserDashboardInner: React.FC = () => {
             backgroundSize: "40px 40px",
           }}
         />
-        <div className="absolute top-0 right-1/4 w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] bg-blue-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-1/4 w-[250px] h-[250px] sm:w-[400px] sm:h-[400px] bg-blue-400/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-1/4 w-75 h-75 sm:w-125 sm:h-125 bg-blue-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-1/4 w-62.5 h-62.5 sm:w-100 sm:h-100 bg-blue-400/5 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10 max-w-screen-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 4k:px-16 py-6 sm:py-8 md:py-10 lg:py-12">
@@ -776,7 +776,7 @@ const UserDashboardInner: React.FC = () => {
             <div className="flex items-center space-x-3">
               <motion.div
                 variants={itemVariants}
-                className="w-11 h-11 sm:w-12 sm:h-12 bg-blue-400 rounded-xl flex items-center justify-center shadow-lg shadow-blue-400/20 flex-shrink-0"
+                className="w-11 h-11 sm:w-12 sm:h-12 bg-blue-400 rounded-xl flex items-center justify-center shadow-lg shadow-blue-400/20 shrink-0"
               >
                 <DashboardIcon className="w-6 h-6 sm:w-7 sm:h-7 text-black" />
               </motion.div>
@@ -845,7 +845,7 @@ const UserDashboardInner: React.FC = () => {
               exit={{ opacity: 0, y: -10 }}
               className="mb-4 flex items-start space-x-2 p-2.5 sm:p-3 bg-yellow-950/30 border border-yellow-900/50 rounded-lg"
             >
-              <WarningIcon className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
+              <WarningIcon className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <p className="text-yellow-500 text-[10px] xs:text-xs sm:text-sm font-semibold">
                   Demo Data Shown
@@ -969,7 +969,7 @@ const UserDashboardInner: React.FC = () => {
 
             <div className="mt-3 sm:mt-4 p-2.5 bg-red-950/30 border border-red-900/50 rounded-lg">
               <div className="flex items-start space-x-2">
-                <EmergencyIcon className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <EmergencyIcon className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <p className="text-red-400 text-[10px] xs:text-xs sm:text-sm font-semibold">
                     For immediate emergencies, call:
@@ -1040,7 +1040,7 @@ const UserDashboardInner: React.FC = () => {
                   }`}
                 >
                   <div
-                    className={`flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center ${
+                    className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center ${
                       notif.read
                         ? "bg-gray-800 text-gray-500"
                         : "bg-blue-400/10 text-blue-400"
@@ -1054,7 +1054,7 @@ const UserDashboardInner: React.FC = () => {
                         {notif.title}
                       </p>
                       {!notif.read && (
-                        <span className="w-1.5 h-1.5 bg-blue-400 rounded-full flex-shrink-0" />
+                        <span className="w-1.5 h-1.5 bg-blue-400 rounded-full shrink-0" />
                       )}
                     </div>
                     <p className="text-gray-400 text-[9px] xs:text-[10px] sm:text-xs truncate">
@@ -1113,7 +1113,7 @@ const UserDashboardInner: React.FC = () => {
                 className="w-full text-left flex items-start space-x-2.5 p-2.5 sm:p-3 bg-gray-950/50 border border-gray-800 rounded-lg hover:border-blue-400/40 transition-all"
               >
                 <div
-                  className={`flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center ${getPriorityColor(
+                  className={`shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center ${getPriorityColor(
                     report.priority,
                   )}`}
                 >
@@ -1125,7 +1125,7 @@ const UserDashboardInner: React.FC = () => {
                       {report.title}
                     </span>
                     <span
-                      className={`flex-shrink-0 px-1.5 py-0.5 rounded text-[8px] xs:text-[9px] sm:text-[10px] font-semibold border ${getStatusColor(
+                      className={`shrink-0 px-1.5 py-0.5 rounded text-[8px] xs:text-[9px] sm:text-[10px] font-semibold border ${getStatusColor(
                         report.status,
                       )}`}
                     >
@@ -1155,7 +1155,7 @@ const UserDashboardInner: React.FC = () => {
                     )}
                   </div>
                 </div>
-                <ArrowRightIcon className="w-3.5 h-3.5 text-gray-600 flex-shrink-0 mt-1" />
+                <ArrowRightIcon className="w-3.5 h-3.5 text-gray-600 shrink-0 mt-1" />
               </motion.button>
             ))}
             {safeReports.length === 0 && (
@@ -1184,7 +1184,7 @@ const UserDashboardInner: React.FC = () => {
           className="p-3 sm:p-4 bg-blue-950/20 border border-blue-900/30 rounded-xl"
         >
           <div className="flex items-start space-x-2">
-            <InfoIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+            <InfoIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0 mt-0.5" />
             <p className="text-gray-400 text-[10px] xs:text-xs sm:text-sm leading-relaxed">
               <span className="text-blue-400 font-semibold">Reminder:</span>{" "}
               Residents can only view their own reports and cannot see reports
@@ -1217,9 +1217,9 @@ const UserDashboardInner: React.FC = () => {
                 className="w-full max-w-xs xs:max-w-sm sm:max-w-lg md:max-w-2xl lg:max-w-3xl max-h-[88vh] bg-black border border-gray-800 rounded-xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-2 min-w-0">
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-400 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-400 rounded-lg flex items-center justify-center shrink-0">
                       {modalType === "viewAll" && (
                         <ReportProblemIcon className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
                       )}
@@ -1243,7 +1243,7 @@ const UserDashboardInner: React.FC = () => {
                     whileHover={{ scale: 1.1, rotate: 90 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={closeModal}
-                    className="p-1 text-gray-400 hover:text-white transition-colors flex-shrink-0"
+                    className="p-1 text-gray-400 hover:text-white transition-colors shrink-0"
                     aria-label="Close"
                   >
                     <CloseIcon className="w-5 h-5" />
@@ -1275,7 +1275,7 @@ const UserDashboardInner: React.FC = () => {
                   )}
                 </div>
 
-                <div className="flex items-center justify-end space-x-2 p-3 sm:p-4 border-t border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-end space-x-2 p-3 sm:p-4 border-t border-gray-800 shrink-0">
                   <button
                     onClick={closeModal}
                     className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-[10px] xs:text-xs sm:text-sm hover:border-blue-400 hover:text-blue-400 transition-colors"
@@ -1520,7 +1520,7 @@ const ViewAllReports: React.FC<{
                   </span>
                 </div>
               </div>
-              <ArrowForwardIcon className="w-4 h-4 text-gray-600 flex-shrink-0 mt-1" />
+              <ArrowForwardIcon className="w-4 h-4 text-gray-600 shrink-0 mt-1" />
             </div>
           </motion.button>
         ))}
@@ -1684,7 +1684,7 @@ const NotificationsList: React.FC<{
             }`}
           >
             <div
-              className={`flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center ${
+              className={`shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center ${
                 notif.read
                   ? "bg-gray-800 text-gray-500"
                   : "bg-blue-400/10 border border-blue-400/20 text-blue-400"
@@ -1698,7 +1698,7 @@ const NotificationsList: React.FC<{
                   {notif.title}
                 </p>
                 {!notif.read && (
-                  <span className="w-1.5 h-1.5 bg-blue-400 rounded-full flex-shrink-0" />
+                  <span className="w-1.5 h-1.5 bg-blue-400 rounded-full shrink-0" />
                 )}
               </div>
               <p className="text-gray-400 text-[10px] xs:text-xs sm:text-sm mt-0.5">
@@ -1737,7 +1737,7 @@ const DetailRow: React.FC<{ label: string; value: string }> = ({
     <span className="text-blue-400 text-[9px] xs:text-[10px] sm:text-xs font-semibold uppercase tracking-wider block">
       {label}
     </span>
-    <span className="text-white text-[10px] xs:text-xs sm:text-sm mt-0.5 block break-words">
+    <span className="text-white text-[10px] xs:text-xs sm:text-sm mt-0.5 block wrap-break-word">
       {value}
     </span>
   </div>

@@ -55,7 +55,7 @@ class EmergencyReportErrorBoundary extends React.Component<ErrorBoundaryProps, E
               <ErrorOutlineIcon className="w-8 h-8 text-red-400" />
             </div>
             <h2 className="text-white font-bold text-xl">Reports Board failed to load</h2>
-            <p className="text-gray-400 text-sm break-words">{this.state.message || "An unexpected error occurred."}</p>
+            <p className="text-gray-400 text-sm wrap-break-word">{this.state.message || "An unexpected error occurred."}</p>
             <button onClick={this.handleReload} className="px-4 py-2 bg-blue-400 text-black rounded-lg font-semibold text-sm hover:bg-blue-300 transition-colors">
               Reload Page
             </button>
@@ -430,7 +430,7 @@ const EmergencyReportedManagementInner: React.FC = () => {
     <div className="min-h-screen bg-black relative overflow-hidden pb-12">
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: `linear-gradient(#ef4444 1px, transparent 1px), linear-gradient(90deg, #ef4444 1px, transparent 1px)`, backgroundSize: "40px 40px" }} />
-        <div className="absolute top-0 right-1/4 w-[280px] h-[280px] sm:w-[500px] sm:h-[500px] bg-red-500/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-1/4 w-70 h-70 sm:w-125 sm:h-125 bg-red-500/5 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10">
@@ -526,7 +526,7 @@ const EmergencyReportedManagementInner: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="text-white text-sm font-semibold truncate max-w-[250px]">{report.title}</div>
+                      <div className="text-white text-sm font-semibold truncate max-w-62.5">{report.title}</div>
                       <div className="flex items-center space-x-1 text-gray-500 text-[10px] mt-0.5">
                         <LocationIcon className="w-3 h-3" /><span className="truncate">{report.location}</span>
                       </div>
@@ -592,7 +592,7 @@ const EmergencyReportedManagementInner: React.FC = () => {
               <motion.div variants={modalVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-lg bg-black border border-gray-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
                 
                 {/* Header */}
-                <div className="flex items-center justify-between p-4 border-b border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-2">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${modalType === "delete" ? "bg-red-600" : modalType === "dispatch" ? "bg-red-500" : "bg-blue-500"}`}>
                       {modalType === "create" && <AddIcon className="w-4 h-4 text-white" />}
@@ -762,7 +762,7 @@ const EmergencyReportedManagementInner: React.FC = () => {
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-end p-4 border-t border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-end p-4 border-t border-gray-800 shrink-0">
                   <button onClick={closeModal} className="px-4 py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-xs hover:border-gray-500 transition-colors">Close</button>
                 </div>
               </motion.div>

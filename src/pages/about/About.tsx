@@ -25,13 +25,8 @@ import {
   PrivacyTip as PrivacyIcon,
   Shield as ShieldIcon,
   Accessibility as AccessibilityIcon,
-  Devices as DevicesIcon,
   Storage as StorageIcon,
-  Code as CodeIcon,
   Layers as LayersIcon,
-  Dns as DnsIcon,
-  VerifiedUser as VerifiedUserIcon,
-  Work as WorkIcon,
   TrendingUp as TrendingUpIcon,
   Close as CloseIcon,
   Info as InfoIcon,
@@ -97,12 +92,6 @@ interface LifecycleStage {
   icon: React.ReactNode;
 }
 
-interface TechLayer {
-  layer: string;
-  components: string;
-  responsibility: string;
-  icon: React.ReactNode;
-}
 
 interface Value {
   title: string;
@@ -322,45 +311,6 @@ const lifecycle: LifecycleStage[] = [
 ];
 
 // Tech layers from NERCS2 document Section 15
-const techLayers: TechLayer[] = [
-  {
-    layer: "Presentation Layer",
-    components: "Razor views, HTML, CSS, JavaScript, responsive UI",
-    responsibility: "Displays dashboards, forms, tables, maps and feedback",
-    icon: <DevicesIcon className="w-4 h-4 sm:w-5 sm:h-5" />,
-  },
-  {
-    layer: "Web / Controller Layer",
-    components: "ASP.NET Core MVC controllers and model binding",
-    responsibility: "Receives requests, checks authorization, validates input",
-    icon: <CodeIcon className="w-4 h-4 sm:w-5 sm:h-5" />,
-  },
-  {
-    layer: "Application / Service Layer",
-    components: "C# services for reporting, assignment, notifications",
-    responsibility: "Implements business rules and reusable workflows",
-    icon: <WorkIcon className="w-4 h-4 sm:w-5 sm:h-5" />,
-  },
-  {
-    layer: "Identity & Security",
-    components: "ASP.NET Core Identity and authorization policies",
-    responsibility: "Authenticates users and enforces role permissions",
-    icon: <VerifiedUserIcon className="w-4 h-4 sm:w-5 sm:h-5" />,
-  },
-  {
-    layer: "Data Access Layer",
-    components: "Entity Framework Core and ApplicationDbContext",
-    responsibility: "Maps application entities and performs database operations",
-    icon: <DnsIcon className="w-4 h-4 sm:w-5 sm:h-5" />,
-  },
-  {
-    layer: "Database Layer",
-    components: "Microsoft SQL Server",
-    responsibility:
-      "Persists users, reports, assignments, updates and related data",
-    icon: <StorageIcon className="w-4 h-4 sm:w-5 sm:h-5" />,
-  },
-];
 
 // Core values
 const values: Value[] = [
@@ -872,8 +822,8 @@ export const About: React.FC = () => {
               backgroundSize: "40px 40px",
             }}
           />
-          <div className="absolute top-0 left-1/4 w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] md:w-[700px] md:h-[700px] bg-blue-500/10 rounded-full blur-3xl" />
-          <div className="absolute bottom-0 right-1/4 w-[250px] h-[250px] sm:w-[400px] sm:h-[400px] bg-blue-400/5 rounded-full blur-3xl" />
+          <div className="absolute top-0 left-1/4 w-75 h-75 sm:w-125 sm:h-125 md:w-175 md:h-175 bg-blue-500/10 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-62.5 h-62.5 sm:w-100 sm:h-100 bg-blue-400/5 rounded-full blur-3xl" />
         </div>
 
         {/* Main Content */}
@@ -934,7 +884,7 @@ export const About: React.FC = () => {
             className="mb-8 sm:mb-10 max-w-4xl mx-auto"
           >
             <div className="flex items-start space-x-2.5 sm:space-x-3 p-3 sm:p-4 bg-black border border-red-900/50 rounded-xl">
-              <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-red-500/10 border border-red-500/30 rounded-lg flex items-center justify-center">
+              <div className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-red-500/10 border border-red-500/30 rounded-lg flex items-center justify-center">
                 <EmergencyIcon className="w-5 h-5 sm:w-6 sm:h-6 text-red-400" />
               </div>
               <div className="flex flex-col flex-1 min-w-0">
@@ -1031,7 +981,7 @@ export const About: React.FC = () => {
                   documenting neighborhood emergency reports.
                 </p>
                 <div className="flex items-start space-x-1.5 p-2 bg-black border border-gray-800 rounded-lg">
-                  <InfoIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+                  <InfoIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-400 shrink-0 mt-0.5" />
                   <p className="text-gray-400 text-[10px] xs:text-xs">
                     When the process is fragmented, authorized personnel may
                     struggle to obtain a complete picture of an incident and its
@@ -1194,7 +1144,7 @@ export const About: React.FC = () => {
                         key={activity}
                         className="flex items-start space-x-1.5 text-gray-500 text-[9px] xs:text-[10px] sm:text-xs"
                       >
-                        <CheckCircleIcon className="w-3 h-3 text-blue-400 flex-shrink-0 mt-0.5" />
+                        <CheckCircleIcon className="w-3 h-3 text-blue-400 shrink-0 mt-0.5" />
                         <span>{activity}</span>
                       </li>
                     ))}
@@ -1237,7 +1187,7 @@ export const About: React.FC = () => {
                   className="relative p-3 sm:p-4 bg-black border border-gray-800 rounded-xl hover:border-blue-400/50 transition-all"
                 >
                   <div className="flex items-center space-x-2 mb-2">
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 bg-blue-400/10 border border-blue-400/20 rounded-full flex items-center justify-center text-blue-400 flex-shrink-0">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 bg-blue-400/10 border border-blue-400/20 rounded-full flex items-center justify-center text-blue-400 shrink-0">
                       {stage.icon}
                     </div>
                     <span className="text-gray-500 text-[9px] xs:text-[10px] sm:text-xs font-mono">
@@ -1292,7 +1242,7 @@ export const About: React.FC = () => {
                     key={exclusion}
                     className="flex items-start space-x-2 text-gray-300 text-[10px] xs:text-xs sm:text-sm leading-relaxed"
                   >
-                    <CloseIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                    <CloseIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-400 shrink-0 mt-0.5" />
                     <span>{exclusion}</span>
                   </li>
                 ))}
@@ -1442,7 +1392,7 @@ export const About: React.FC = () => {
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Header */}
-                  <div className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-800 bg-black flex-shrink-0">
+                  <div className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-800 bg-black shrink-0">
                     <div className="flex items-center space-x-2">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-500/10 border border-blue-500/30 rounded-full flex items-center justify-center">
                         <WarningIcon className="w-5 h-5 sm:w-6 sm:h-6 text-blue-400" />
@@ -1465,7 +1415,7 @@ export const About: React.FC = () => {
                   {/* Body */}
                   <div className="p-3 sm:p-4 md:p-5 overflow-y-auto flex-1 space-y-3">
                     <div className="flex items-start space-x-2 p-2.5 bg-black border border-red-900/50 rounded-lg">
-                      <EmergencyIcon className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                      <EmergencyIcon className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 shrink-0 mt-0.5" />
                       <p className="text-gray-300 text-[10px] xs:text-xs sm:text-sm leading-relaxed">
                         <span className="text-red-400 font-bold">
                           NERCS2 is not an emergency service.
@@ -1536,7 +1486,7 @@ export const About: React.FC = () => {
                   </div>
 
                   {/* Footer */}
-                  <div className="flex items-center justify-end p-3 sm:p-4 border-t border-gray-800 flex-shrink-0">
+                  <div className="flex items-center justify-end p-3 sm:p-4 border-t border-gray-800 shrink-0">
                     <motion.button
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
@@ -2110,10 +2060,10 @@ export const About: React.FC = () => {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60]"
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-60"
               onClick={closeStatusModal}
             />
-            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
               <motion.div
                 variants={modalVariants}
                 initial="hidden"

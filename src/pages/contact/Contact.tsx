@@ -204,7 +204,7 @@ export const Contact: React.FC = () => {
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
+    >,
   ) => {
     const { name, value, type } = e.target;
     const checked = (e.target as HTMLInputElement).checked;
@@ -256,7 +256,7 @@ export const Contact: React.FC = () => {
   const handleBlur = (
     e: React.FocusEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
+    >,
   ) => {
     const { name, value } = e.target;
     let error = "";
@@ -358,7 +358,7 @@ export const Contact: React.FC = () => {
       setModalType("error");
       setModalMessage("Please fix the errors in the form");
       setModalDetails(
-        `${Object.keys(errors).length} field(s) need your attention before submission.`
+        `${Object.keys(errors).length} field(s) need your attention before submission.`,
       );
       return;
     }
@@ -367,20 +367,20 @@ export const Contact: React.FC = () => {
 
     try {
       // API call - adjust endpoint as needed
-    //   const response = await axios.post("/api/contact", {
-    //     fullName: formData.fullName,
-    //     email: formData.email,
-    //     phone: formData.phone,
-    //     subject: formData.subject,
-    //     category: formData.category,
-    //     message: formData.message,
-    //   });
+      //   const response = await axios.post("/api/contact", {
+      //     fullName: formData.fullName,
+      //     email: formData.email,
+      //     phone: formData.phone,
+      //     subject: formData.subject,
+      //     category: formData.category,
+      //     message: formData.message,
+      //   });
 
       // Success
       setModalType("success");
       setModalMessage("Message sent successfully!");
       setModalDetails(
-        "Thank you for contacting NERCS2. Our support team will review your message and respond within 24-48 hours. A confirmation has been sent to your email address."
+        "Thank you for contacting NERCS2. Our support team will review your message and respond within 24-48 hours. A confirmation has been sent to your email address.",
       );
 
       // Reset form
@@ -391,7 +391,7 @@ export const Contact: React.FC = () => {
       setModalMessage("Failed to send message");
       setModalDetails(
         error.response?.data?.message ||
-          "We encountered an issue while sending your message. Please check your connection and try again, or contact us directly at support@nercs2.rw."
+          "We encountered an issue while sending your message. Please check your connection and try again, or contact us directly at support@nercs2.rw.",
       );
     } finally {
       setIsSubmitting(false);
@@ -449,8 +449,8 @@ export const Contact: React.FC = () => {
             backgroundSize: "40px 40px",
           }}
         />
-        <div className="absolute top-0 right-1/4 w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] bg-blue-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-1/4 w-[250px] h-[250px] sm:w-[400px] sm:h-[400px] bg-blue-400/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-1/4 w-75 h-75 sm:w-125 sm:h-125 bg-blue-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-1/4 w-62.5 h-62.5 sm:w-100 sm:h-100 bg-blue-400/5 rounded-full blur-3xl" />
       </div>
 
       {/* Main Content */}
@@ -494,7 +494,7 @@ export const Contact: React.FC = () => {
           className="mb-6 sm:mb-8 max-w-4xl mx-auto"
         >
           <div className="flex items-start space-x-2.5 sm:space-x-3 p-3 sm:p-4 bg-red-950/30 border border-red-900/50 rounded-xl">
-            <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-red-500/20 border border-red-500/30 rounded-lg flex items-center justify-center">
+            <div className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-red-500/20 border border-red-500/30 rounded-lg flex items-center justify-center">
               <EmergencyIcon className="w-5 h-5 sm:w-6 sm:h-6 text-red-400" />
             </div>
             <div className="flex flex-col flex-1 min-w-0">
@@ -538,9 +538,9 @@ export const Contact: React.FC = () => {
                 variants={itemVariants}
                 href={info.href}
                 whileHover={{ scale: 1.02, y: -2 }}
-                className="group flex items-start space-x-3 p-3 sm:p-4 bg-gray-900/50 border border-gray-800 rounded-xl hover:border-blue-400/50 transition-colors block"
+                className="group flex items-start space-x-3 p-3 sm:p-4 bg-gray-900/50 border border-gray-800 rounded-xl hover:border-blue-400/50 transition-colors"
               >
-                <div className="flex-shrink-0 w-10 h-10 sm:w-11 sm:h-11 bg-blue-400/10 border border-blue-400/20 rounded-lg flex items-center justify-center text-blue-400 group-hover:bg-blue-400 group-hover:text-black transition-colors">
+                <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 bg-blue-400/10 border border-blue-400/20 rounded-lg flex items-center justify-center text-blue-400 group-hover:bg-blue-400 group-hover:text-black transition-colors">
                   {info.icon}
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -665,8 +665,8 @@ export const Contact: React.FC = () => {
                           formErrors.fullName
                             ? "border-red-500 focus:ring-red-500"
                             : formValidation.fullName
-                            ? "border-green-500 focus:ring-green-500"
-                            : "border-gray-700 focus:ring-blue-400"
+                              ? "border-green-500 focus:ring-green-500"
+                              : "border-gray-700 focus:ring-blue-400"
                         }`}
                       />
                       {formValidation.fullName && (
@@ -681,7 +681,7 @@ export const Contact: React.FC = () => {
                     </div>
                     {formErrors.fullName && (
                       <p className="text-red-400 text-[10px] sm:text-xs flex items-center space-x-1">
-                        <ErrorIcon className="w-3 h-3 flex-shrink-0" />
+                        <ErrorIcon className="w-3 h-3 shrink-0" />
                         <span>{formErrors.fullName}</span>
                       </p>
                     )}
@@ -709,8 +709,8 @@ export const Contact: React.FC = () => {
                           formErrors.email
                             ? "border-red-500 focus:ring-red-500"
                             : formValidation.email
-                            ? "border-green-500 focus:ring-green-500"
-                            : "border-gray-700 focus:ring-blue-400"
+                              ? "border-green-500 focus:ring-green-500"
+                              : "border-gray-700 focus:ring-blue-400"
                         }`}
                       />
                       {formValidation.email && (
@@ -725,7 +725,7 @@ export const Contact: React.FC = () => {
                     </div>
                     {formErrors.email && (
                       <p className="text-red-400 text-[10px] sm:text-xs flex items-center space-x-1">
-                        <ErrorIcon className="w-3 h-3 flex-shrink-0" />
+                        <ErrorIcon className="w-3 h-3 shrink-0" />
                         <span>{formErrors.email}</span>
                       </p>
                     )}
@@ -759,8 +759,8 @@ export const Contact: React.FC = () => {
                           formErrors.phone
                             ? "border-red-500 focus:ring-red-500"
                             : formValidation.phone && formData.phone
-                            ? "border-green-500 focus:ring-green-500"
-                            : "border-gray-700 focus:ring-blue-400"
+                              ? "border-green-500 focus:ring-green-500"
+                              : "border-gray-700 focus:ring-blue-400"
                         }`}
                       />
                       {formValidation.phone && formData.phone && (
@@ -775,7 +775,7 @@ export const Contact: React.FC = () => {
                     </div>
                     {formErrors.phone && (
                       <p className="text-red-400 text-[10px] sm:text-xs flex items-center space-x-1">
-                        <ErrorIcon className="w-3 h-3 flex-shrink-0" />
+                        <ErrorIcon className="w-3 h-3 shrink-0" />
                         <span>{formErrors.phone}</span>
                       </p>
                     )}
@@ -800,8 +800,8 @@ export const Contact: React.FC = () => {
                           formErrors.category
                             ? "border-red-500 focus:ring-red-500"
                             : formValidation.category
-                            ? "border-green-500 focus:ring-green-500"
-                            : "border-gray-700 focus:ring-blue-400"
+                              ? "border-green-500 focus:ring-green-500"
+                              : "border-gray-700 focus:ring-blue-400"
                         }`}
                       >
                         {contactCategories.map((cat) => (
@@ -822,7 +822,7 @@ export const Contact: React.FC = () => {
                     </div>
                     {formErrors.category && (
                       <p className="text-red-400 text-[10px] sm:text-xs flex items-center space-x-1">
-                        <ErrorIcon className="w-3 h-3 flex-shrink-0" />
+                        <ErrorIcon className="w-3 h-3 shrink-0" />
                         <span>{formErrors.category}</span>
                       </p>
                     )}
@@ -851,8 +851,8 @@ export const Contact: React.FC = () => {
                         formErrors.subject
                           ? "border-red-500 focus:ring-red-500"
                           : formValidation.subject
-                          ? "border-green-500 focus:ring-green-500"
-                          : "border-gray-700 focus:ring-blue-400"
+                            ? "border-green-500 focus:ring-green-500"
+                            : "border-gray-700 focus:ring-blue-400"
                       }`}
                     />
                     {formValidation.subject && (
@@ -867,7 +867,7 @@ export const Contact: React.FC = () => {
                   </div>
                   {formErrors.subject && (
                     <p className="text-red-400 text-[10px] sm:text-xs flex items-center space-x-1">
-                      <ErrorIcon className="w-3 h-3 flex-shrink-0" />
+                      <ErrorIcon className="w-3 h-3 shrink-0" />
                       <span>{formErrors.subject}</span>
                     </p>
                   )}
@@ -895,8 +895,8 @@ export const Contact: React.FC = () => {
                         formErrors.message
                           ? "border-red-500 focus:ring-red-500"
                           : formValidation.message
-                          ? "border-green-500 focus:ring-green-500"
-                          : "border-gray-700 focus:ring-blue-400"
+                            ? "border-green-500 focus:ring-green-500"
+                            : "border-gray-700 focus:ring-blue-400"
                       }`}
                     />
                     {formValidation.message && (
@@ -912,7 +912,7 @@ export const Contact: React.FC = () => {
                   <div className="flex items-center justify-between">
                     {formErrors.message ? (
                       <p className="text-red-400 text-[10px] sm:text-xs flex items-center space-x-1">
-                        <ErrorIcon className="w-3 h-3 flex-shrink-0" />
+                        <ErrorIcon className="w-3 h-3 shrink-0" />
                         <span>{formErrors.message}</span>
                       </p>
                     ) : (
@@ -956,7 +956,7 @@ export const Contact: React.FC = () => {
                   </label>
                   {formErrors.agreeToPrivacy && (
                     <p className="text-red-400 text-[10px] sm:text-xs flex items-center space-x-1">
-                      <ErrorIcon className="w-3 h-3 flex-shrink-0" />
+                      <ErrorIcon className="w-3 h-3 shrink-0" />
                       <span>{formErrors.agreeToPrivacy}</span>
                     </p>
                   )}
@@ -1020,7 +1020,9 @@ export const Contact: React.FC = () => {
                 className="w-full max-w-xs xs:max-w-sm sm:max-w-md bg-black border rounded-xl sm:rounded-2xl shadow-2xl overflow-hidden"
                 style={{
                   borderColor:
-                    modalType === "success" ? "rgb(22, 163, 74)" : "rgb(220, 38, 38)",
+                    modalType === "success"
+                      ? "rgb(22, 163, 74)"
+                      : "rgb(220, 38, 38)",
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -1054,7 +1056,9 @@ export const Contact: React.FC = () => {
                     )}
                     <h3
                       className={`font-bold text-sm sm:text-base md:text-lg ${
-                        modalType === "success" ? "text-green-500" : "text-red-500"
+                        modalType === "success"
+                          ? "text-green-500"
+                          : "text-red-500"
                       }`}
                     >
                       {modalType === "success" ? "Success!" : "Error"}
@@ -1075,7 +1079,9 @@ export const Contact: React.FC = () => {
                 <div className="p-4 sm:p-5 md:p-6 space-y-3">
                   <p
                     className={`font-semibold text-sm sm:text-base ${
-                      modalType === "success" ? "text-green-400" : "text-red-400"
+                      modalType === "success"
+                        ? "text-green-400"
+                        : "text-red-400"
                     }`}
                   >
                     {modalMessage}
@@ -1087,11 +1093,11 @@ export const Contact: React.FC = () => {
                   {/* Additional info for success */}
                   {modalType === "success" && (
                     <div className="flex items-start space-x-2 p-2.5 bg-blue-950/20 border border-blue-900/30 rounded-lg">
-                      <HourglassIcon className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+                      <HourglassIcon className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                       <p className="text-gray-400 text-[10px] xs:text-xs">
                         Keep an eye on your email inbox (including spam folder)
-                        for our response. You can also track this inquiry through
-                        your dashboard.
+                        for our response. You can also track this inquiry
+                        through your dashboard.
                       </p>
                     </div>
                   )}
@@ -1099,7 +1105,7 @@ export const Contact: React.FC = () => {
                   {/* Additional info for error */}
                   {modalType === "error" && (
                     <div className="flex items-start space-x-2 p-2.5 bg-red-950/20 border border-red-900/30 rounded-lg">
-                      <RefreshIcon className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                      <RefreshIcon className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                       <p className="text-gray-400 text-[10px] xs:text-xs">
                         You can try again by correcting the errors above, or
                         contact us directly at{" "}

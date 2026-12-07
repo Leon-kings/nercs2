@@ -11,7 +11,7 @@ import {
   Close as CloseIcon,
   LocationOn as LocationIcon,
   AccessTime as AccessTimeIcon,
-  PriorityHigh as PriorityIcon,
+
   Refresh as RefreshIcon,
   Navigation as NavigationIcon,
   Phone as PhoneIcon,
@@ -26,7 +26,6 @@ import {
   KeyboardArrowUp as KeyboardArrowUpIcon,
   PlayArrow as StartIcon,
   DoneAll as DoneAllIcon,
-  Timeline as TimelineIcon,
 } from "@mui/icons-material";
 
 /* ============================================================
@@ -57,7 +56,7 @@ class ResponderErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBo
               <ErrorOutlineIcon className="w-8 h-8 text-red-400" />
             </div>
             <h2 className="text-white font-bold text-xl">Dashboard failed to load</h2>
-            <p className="text-gray-400 text-sm break-words">{this.state.message || "An unexpected error occurred."}</p>
+            <p className="text-gray-400 text-sm wrap-break-word">{this.state.message || "An unexpected error occurred."}</p>
             <button onClick={this.handleReload} className="px-4 py-2 bg-blue-400 text-black rounded-lg font-semibold text-sm hover:bg-blue-300 transition-colors">
               Reload Page
             </button>
@@ -285,7 +284,7 @@ const SupportTeamDashboardInner: React.FC = () => {
     <div className="min-h-screen bg-black relative overflow-hidden pb-12">
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: `linear-gradient(#3b82f6 1px, transparent 1px), linear-gradient(90deg, #3b82f6 1px, transparent 1px)`, backgroundSize: "40px 40px" }} />
-        <div className="absolute top-0 right-1/4 w-[280px] h-[280px] sm:w-[500px] sm:h-[500px] bg-blue-500/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-1/4 w-70 h-70 sm:w-125 sm:h-125 bg-blue-500/5 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10">
@@ -360,7 +359,7 @@ const SupportTeamDashboardInner: React.FC = () => {
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center space-x-2 flex-shrink-0 mt-3 sm:mt-0">
+                <div className="flex items-center space-x-2 shrink-0 mt-3 sm:mt-0">
                   <a href={`https://www.google.com/maps/dir/?api=1&destination=${report.latitude},${report.longitude}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-gray-950 border border-gray-700 text-gray-300 rounded-lg hover:border-green-500 hover:text-green-400 transition-colors text-xs font-semibold">
                     <NavigationIcon className="w-4 h-4" />
                     <span>Navigate</span>
@@ -394,7 +393,7 @@ const SupportTeamDashboardInner: React.FC = () => {
               <motion.div variants={modalVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-lg bg-black border border-gray-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
                 
                 {/* Header */}
-                <div className="flex items-center justify-between p-4 border-b border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-2">
                     <div className="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center">
                       <AssignmentIcon className="w-4 h-4 text-white" />
@@ -467,13 +466,13 @@ const SupportTeamDashboardInner: React.FC = () => {
 
                   {/* Safety Note */}
                   <div className="p-2 bg-yellow-950/20 border border-yellow-900/30 rounded-lg flex items-start space-x-2">
-                    <WarningIcon className="w-4 h-4 text-yellow-500 flex-shrink-0 mt-0.5" />
+                    <WarningIcon className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
                     <p className="text-gray-400 text-[10px] leading-relaxed">Ensure your safety first. If the scene is unstable, request backup via the Command Center before proceeding.</p>
                   </div>
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-end p-4 border-t border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-end p-4 border-t border-gray-800 shrink-0">
                   <button onClick={closeModal} className="px-4 py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-xs hover:border-gray-500 transition-colors">Close</button>
                 </div>
               </motion.div>

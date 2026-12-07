@@ -22,7 +22,6 @@ import {
   KeyboardArrowUp as KeyboardArrowUpIcon,
   Close as CloseIcon,
   Warning as WarningIcon,
-  Assignment as AssignmentIcon,
   LocationOn as MapIcon,
   Dashboard as DashboardIcon,
   Person as ResidentIcon,
@@ -38,7 +37,6 @@ import {
   Cookie as CookieIcon,
   Accessibility as AccessibilityIcon,
   Storage as StorageIcon,
-  Policy as PolicyIcon,
   ReportProblem as ReportIncidentIcon,
   ListAlt as MyReportsIcon,
   Home as HomeIcon,
@@ -1242,10 +1240,10 @@ export const Footer: React.FC = () => {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70]"
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-70"
               onClick={closeModal}
             />
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 md:p-6">
+            <div className="fixed inset-0 z-70 flex items-center justify-center p-2 sm:p-4 md:p-6">
               <motion.div
                 variants={modalVariants}
                 initial="hidden"
@@ -1255,7 +1253,7 @@ export const Footer: React.FC = () => {
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
-                <div className="flex items-start justify-between p-4 sm:p-5 border-b border-gray-800 flex-shrink-0">
+                <div className="flex items-start justify-between p-4 sm:p-5 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-3 min-w-0">
                     <div className="w-10 h-10 sm:w-11 sm:h-11 bg-blue-500/10 border border-blue-500/30 rounded-xl flex items-center justify-center shrink-0">
                       {currentModalContent.icon}
@@ -1284,7 +1282,7 @@ export const Footer: React.FC = () => {
                 <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3 sm:space-y-4">
                   {currentModalContent.isCritical && (
                     <div className="flex items-start space-x-2 p-2.5 bg-black border border-red-900/50 rounded-lg">
-                      <WarningIcon className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                      <WarningIcon className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                       <p className="text-gray-300 text-[10px] xs:text-xs sm:text-sm leading-relaxed">
                         <span className="text-red-400 font-bold">
                           Critical Notice:
@@ -1314,7 +1312,7 @@ export const Footer: React.FC = () => {
                 </div>
 
                 {/* Footer */}
-                <div className="p-3 sm:p-4 border-t border-gray-800 flex items-center justify-end flex-shrink-0">
+                <div className="p-3 sm:p-4 border-t border-gray-800 flex items-center justify-end shrink-0">
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}

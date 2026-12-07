@@ -57,7 +57,7 @@ class ResponderMapErrorBoundary extends React.Component<ErrorBoundaryProps, Erro
               <ErrorOutlineIcon className="w-8 h-8 text-red-400" />
             </div>
             <h2 className="text-white font-bold text-xl">Team Map failed to load</h2>
-            <p className="text-gray-400 text-sm break-words">{this.state.message || "An unexpected error occurred."}</p>
+            <p className="text-gray-400 text-sm wrap-break-word">{this.state.message || "An unexpected error occurred."}</p>
             <button onClick={this.handleReload} className="px-4 py-2 bg-blue-400 text-black rounded-lg font-semibold text-sm hover:bg-blue-300 transition-colors">
               Reload Page
             </button>
@@ -393,12 +393,12 @@ const SupportTeamMapManagementInner: React.FC = () => {
     <div className="min-h-screen bg-black relative overflow-hidden flex flex-col">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: `linear-gradient(#3b82f6 1px, transparent 1px), linear-gradient(90deg, #3b82f6 1px, transparent 1px)`, backgroundSize: "40px 40px" }} />
-        <div className="absolute top-0 right-1/4 w-[280px] h-[280px] sm:w-[500px] sm:h-[500px] bg-blue-500/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-1/4 w-70 h-70 sm:w-125 sm:h-125 bg-blue-500/5 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10 w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col flex-1">
         {/* HEADER */}
-        <motion.div variants={containerVariants} initial="hidden" animate="visible" className="mb-4 sm:mb-6 flex-shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <motion.div variants={containerVariants} initial="hidden" animate="visible" className="mb-4 sm:mb-6 shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
               <MapIcon className="w-5 h-5 sm:w-7 sm:h-7 text-white" />
@@ -420,14 +420,14 @@ const SupportTeamMapManagementInner: React.FC = () => {
         </motion.div>
 
         {/* MAIN LAYOUT: MAP + SIDEBAR */}
-        <div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-[500px]">
+        <div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-125">
           
           {/* MAP AREA */}
-          <motion.div variants={itemVariants} initial="hidden" animate="visible" className="flex-1 relative bg-gray-900/50 border border-gray-800 rounded-xl overflow-hidden min-h-[350px] lg:min-h-full">
+          <motion.div variants={itemVariants} initial="hidden" animate="visible" className="flex-1 relative bg-gray-900/50 border border-gray-800 rounded-xl overflow-hidden min-h-87.5 lg:min-h-full">
             <div className="absolute inset-0">{renderMap()}</div>
 
             {/* Overlay Controls */}
-            <div className="absolute top-2 right-2 z-[400] flex flex-col space-y-1.5">
+            <div className="absolute top-2 right-2 z-400 flex flex-col space-y-1.5">
               <button onClick={() => { const map = mapRef.current?.getMap?.() ?? mapRef.current; map?.zoomIn?.(); }} className="w-8 h-8 bg-black/80 border border-gray-700 rounded-lg flex items-center justify-center text-white hover:border-blue-400 hover:text-blue-400 transition-colors backdrop-blur-sm"><ZoomInIcon className="w-4 h-4" /></button>
               <button onClick={() => { const map = mapRef.current?.getMap?.() ?? mapRef.current; map?.zoomOut?.(); }} className="w-8 h-8 bg-black/80 border border-gray-700 rounded-lg flex items-center justify-center text-white hover:border-blue-400 hover:text-blue-400 transition-colors backdrop-blur-sm"><ZoomOutIcon className="w-4 h-4" /></button>
               <button onClick={() => setShowSidebar((v) => !v)} className="w-8 h-8 bg-black/80 border border-gray-700 rounded-lg flex items-center justify-center text-white hover:border-blue-400 hover:text-blue-400 transition-colors backdrop-blur-sm lg:hidden"><LayersIcon className="w-4 h-4" /></button>
@@ -436,7 +436,7 @@ const SupportTeamMapManagementInner: React.FC = () => {
             {/* Selected Report Card */}
             <AnimatePresence>
               {selectedReport && !modalType && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} className="absolute bottom-2 right-2 left-2 sm:left-auto sm:w-80 z-[400] bg-black/95 backdrop-blur-sm border border-gray-700 rounded-xl p-3 shadow-2xl">
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} className="absolute bottom-2 right-2 left-2 sm:left-auto sm:w-80 z-400 bg-black/95 backdrop-blur-sm border border-gray-700 rounded-xl p-3 shadow-2xl">
                   <div className="flex items-start justify-between mb-2">
                     <span className="text-blue-400 font-mono text-[10px] font-semibold">{selectedReport.reference}</span>
                     <button onClick={() => setSelectedReport(null)} className="text-gray-400 hover:text-white"><CloseIcon className="w-3.5 h-3.5" /></button>
@@ -479,7 +479,7 @@ const SupportTeamMapManagementInner: React.FC = () => {
               {hasActiveFilters && <button onClick={clearFilters} className="w-full text-[10px] text-blue-400 hover:text-blue-300 font-medium py-1">Clear filters</button>}
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2 space-y-1.5 max-h-[400px] lg:max-h-none">
+            <div className="flex-1 overflow-y-auto p-2 space-y-1.5 max-h-100 lg:max-h-none">
               {isLoading && <div className="text-center py-8 text-gray-500 text-xs"><div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>Loading assignments...</span></div>}
               
               {!isLoading && filteredReports.map((report) => (
@@ -520,7 +520,7 @@ const SupportTeamMapManagementInner: React.FC = () => {
               <motion.div variants={modalVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-lg bg-black border border-gray-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
                 
                 {/* Header */}
-                <div className="flex items-center justify-between p-4 border-b border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-2">
                     <div className="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center">
                       <AssignmentIcon className="w-4 h-4 text-white" />
@@ -572,13 +572,13 @@ const SupportTeamMapManagementInner: React.FC = () => {
                   </div>
 
                   <div className="p-2 bg-yellow-950/20 border border-yellow-900/30 rounded-lg flex items-start space-x-2">
-                    <WarningIcon className="w-4 h-4 text-yellow-500 flex-shrink-0 mt-0.5" />
+                    <WarningIcon className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
                     <p className="text-gray-400 text-[10px] leading-relaxed">Ensure your safety first. If the scene is unstable, request backup via the Command Center before proceeding.</p>
                   </div>
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-end p-4 border-t border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-end p-4 border-t border-gray-800 shrink-0">
                   <button onClick={closeModal} className="px-4 py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-xs hover:border-gray-500 transition-colors">Close</button>
                 </div>
               </motion.div>

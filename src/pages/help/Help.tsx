@@ -8,7 +8,6 @@ import {
   Search as SearchIcon,
   Close as CloseIcon,
   ArrowForward as ArrowForwardIcon,
-  ArrowForwardIos as ArrowRightIcon,
   ExpandMore as ExpandMoreIcon,
   ExpandLess as ExpandLessIcon,
   Emergency as EmergencyIcon,
@@ -69,7 +68,7 @@ class HelpErrorBoundary extends React.Component<
             <h2 className="text-white font-bold text-xl">
               Help page failed to load
             </h2>
-            <p className="text-gray-400 text-sm break-words">
+            <p className="text-gray-400 text-sm wrap-break-word">
               {this.state.message || "An unexpected error occurred."}
             </p>
             <button
@@ -529,11 +528,6 @@ const HelpInner: React.FC = () => {
     setModalDescription(category.description);
   };
 
-  const openFaq = (faq: FaqItem) => {
-    setModalType("faq");
-    setModalTitle(faq.question);
-    setModalDescription(faq.category);
-  };
 
   const openFeedback = () => {
     setFeedbackForm({
@@ -589,8 +583,8 @@ const HelpInner: React.FC = () => {
             backgroundSize: "40px 40px",
           }}
         />
-        <div className="absolute top-0 right-1/4 w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] bg-blue-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-1/4 w-[250px] h-[250px] sm:w-[400px] sm:h-[400px] bg-blue-400/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-1/4 w-75 h-75 sm:w-125 sm:h-125 bg-blue-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-1/4 w-62.5 h-62.5 sm:w-100 sm:h-100 bg-blue-400/5 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10 max-w-screen-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 4k:px-16 py-6 sm:py-8 md:py-10 lg:py-12">
@@ -645,7 +639,7 @@ const HelpInner: React.FC = () => {
             className="max-w-xl mx-auto mt-4 p-2.5 bg-red-950/30 border border-red-900/50 rounded-xl"
           >
             <div className="flex items-start space-x-2 text-left">
-              <EmergencyIcon className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 flex-shrink-0 mt-0.5" />
+              <EmergencyIcon className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 shrink-0 mt-0.5" />
               <p className="text-[10px] xs:text-xs sm:text-sm text-gray-300 leading-relaxed">
                 <span className="text-red-400 font-semibold">
                   Life-threatening emergency?
@@ -789,14 +783,14 @@ const HelpInner: React.FC = () => {
                     className="w-full text-left flex items-start justify-between p-3 sm:p-4"
                   >
                     <div className="flex items-start space-x-2 min-w-0 flex-1">
-                      <span className="flex-shrink-0 mt-0.5 px-1.5 py-0.5 bg-blue-400/10 border border-blue-400/20 rounded text-blue-400 text-[9px] xs:text-[10px] sm:text-xs font-semibold">
+                      <span className="shrink-0 mt-0.5 px-1.5 py-0.5 bg-blue-400/10 border border-blue-400/20 rounded text-blue-400 text-[9px] xs:text-[10px] sm:text-xs font-semibold">
                         {faq.category}
                       </span>
                       <span className="text-white font-semibold text-[11px] xs:text-xs sm:text-sm leading-snug">
                         {faq.question}
                       </span>
                     </div>
-                    <span className="flex-shrink-0 ml-2 text-blue-400">
+                    <span className="shrink-0 ml-2 text-blue-400">
                       {isOpen ? (
                         <ExpandLessIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                       ) : (
@@ -959,7 +953,7 @@ const HelpInner: React.FC = () => {
           className="p-3 sm:p-4 bg-blue-950/20 border border-blue-900/30 rounded-xl"
         >
           <div className="flex items-start space-x-2">
-            <InfoIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+            <InfoIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0 mt-0.5" />
             <p className="text-gray-400 text-[10px] xs:text-xs sm:text-sm leading-relaxed">
               <span className="text-blue-400 font-semibold">A note of respect:</span>{" "}
               NERCS2 exists to help communities respond to incidents with care
@@ -995,9 +989,9 @@ const HelpInner: React.FC = () => {
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Modal header */}
-                <div className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-2 min-w-0">
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-400 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-400 rounded-lg flex items-center justify-center shrink-0">
                       {modalType === "guide" && (
                         <GuideIcon className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
                       )}
@@ -1021,7 +1015,7 @@ const HelpInner: React.FC = () => {
                     whileHover={{ scale: 1.1, rotate: 90 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={closeModal}
-                    className="p-1 text-gray-400 hover:text-white transition-colors flex-shrink-0"
+                    className="p-1 text-gray-400 hover:text-white transition-colors shrink-0"
                     aria-label="Close"
                   >
                     <CloseIcon className="w-5 h-5" />
@@ -1046,7 +1040,7 @@ const HelpInner: React.FC = () => {
                             transition={{ delay: idx * 0.05 }}
                             className="flex items-start space-x-3 p-3 bg-gray-950 border border-gray-800 rounded-lg"
                           >
-                            <div className="flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 bg-blue-400 text-black rounded-full flex items-center justify-center font-bold text-[11px] xs:text-xs sm:text-sm">
+                            <div className="shrink-0 w-7 h-7 sm:w-8 sm:h-8 bg-blue-400 text-black rounded-full flex items-center justify-center font-bold text-[11px] xs:text-xs sm:text-sm">
                               {idx + 1}
                             </div>
                             <div className="min-w-0">
@@ -1063,7 +1057,7 @@ const HelpInner: React.FC = () => {
 
                       <div className="p-2.5 bg-yellow-950/20 border border-yellow-900/30 rounded-lg">
                         <div className="flex items-start space-x-2">
-                          <WarningIcon className="w-4 h-4 text-yellow-500 flex-shrink-0 mt-0.5" />
+                          <WarningIcon className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
                           <p className="text-gray-400 text-[9px] xs:text-[10px] sm:text-xs leading-relaxed">
                             <span className="text-yellow-500 font-semibold">
                               Safety first:
@@ -1244,7 +1238,7 @@ const HelpInner: React.FC = () => {
                 </div>
 
                 {/* Modal footer */}
-                <div className="flex items-center justify-end space-x-2 p-3 sm:p-4 border-t border-gray-800 flex-shrink-0">
+                <div className="flex items-center justify-end space-x-2 p-3 sm:p-4 border-t border-gray-800 shrink-0">
                   <button
                     onClick={closeModal}
                     className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-[10px] xs:text-xs sm:text-sm hover:border-blue-400 hover:text-blue-400 transition-colors"
