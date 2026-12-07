@@ -1,0 +1,12 @@
+:root {
+  font-size: 16px;
+  padding: 2px 2px;
+  border-radius: 5px;
+  color: var(--accent);
+  background: #000;
+  border: 2px solid transparent;
+  transition: border-color 0.3s;
+  margin-bottom: 0;
+  width: 100%;
+  max-width: 100%;
+}
