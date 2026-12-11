@@ -509,7 +509,7 @@ export const About: React.FC = () => {
 
     setIsLoading(true);
     try {
-      const response = await axios.post("/api/auth/login", {
+      const response = await axios.post("/api/users/login", {
         email: loginForm.email,
         password: loginForm.password,
       });
@@ -704,7 +704,7 @@ export const About: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await axios.post("/api/auth/register", {
+      await axios.post("/api/users/register", {
         fullName: registerForm.fullName,
         email: registerForm.email,
         phone: registerForm.phone,

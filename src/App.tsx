@@ -336,7 +336,7 @@
 
 //       try {
 //         // Verify token & refresh user profile from the server
-//         const { data } = await api.get("/api/auth/me");
+//         const { data } = await api.get("/api/users/me");
 //         const freshUser = mapApiUser(data?.user ?? data);
 //         if (!cancelled) {
 //           setUser(freshUser);
@@ -443,7 +443,7 @@
 
 //     setIsLoading(true);
 //     try {
-//       const { data } = await api.post("/api/auth/login", {
+//       const { data } = await api.post("/api/users/login", {
 //         email: loginForm.email.trim().toLowerCase(),
 //         password: loginForm.password,
 //       });
@@ -634,7 +634,7 @@
 //         role: registerForm.role,
 //       };
 
-//       const { data } = await api.post("/api/auth/register", payload);
+//       const { data } = await api.post("/api/users/register", payload);
 
 //       // Some backends auto-login on register — handle both flows gracefully.
 //       const token: string | undefined =
@@ -738,7 +738,7 @@
 
 //     setIsLoading(true);
 //     try {
-//       await api.post("/api/auth/forgot-password", {
+//       await api.post("/api/users/forgot-password", {
 //         email: forgotForm.email.trim().toLowerCase(),
 //       });
 
@@ -771,7 +771,7 @@
 //   /* ---------------- Logout ---------------- */
 //   const handleLogout = async () => {
 //     try {
-//       await api.post("/api/auth/logout");
+//       await api.post("/api/users/logout");
 //     } catch (err) {
 //       console.error("Logout error:", err);
 //     } finally {
@@ -2394,7 +2394,7 @@ export default function App() {
       }
 
       try {
-        const { data } = await api.get("/api/auth/me");
+        const { data } = await api.get("/api/users/me");
         // Backend shape: { success, data } OR { user } OR direct user
         const raw = data?.data ?? data?.user ?? data;
         const freshUser = mapApiUser(raw);
@@ -2499,7 +2499,7 @@ export default function App() {
 
     setIsLoading(true);
     try {
-      const { data } = await api.post("/api/auth/login", {
+      const { data } = await api.post("/api/users/login", {
         email: loginForm.email.trim().toLowerCase(),
         password: loginForm.password,
       });
@@ -2688,7 +2688,7 @@ export default function App() {
         agreeToTerms: registerForm.agreeToTerms,
       };
 
-      const { data } = await api.post("/api/auth/register", payload);
+      const { data } = await api.post("/api/users/register", payload);
 
       // Backend: { success, message, token, data: user }
       const token: string | undefined =
@@ -2792,7 +2792,7 @@ export default function App() {
 
     setIsLoading(true);
     try {
-      await api.post("/api/auth/forgot-password", {
+      await api.post("/api/users/forgot-password", {
         email: forgotForm.email.trim().toLowerCase(),
       });
       setForgotSent(true);
@@ -2824,7 +2824,7 @@ export default function App() {
   /* ---------------- LOGOUT ---------------- */
   const handleLogout = async () => {
     try {
-      await api.post("/api/auth/logout");
+      await api.post("/api/users/logout");
     } catch (err) {
       console.error("Logout error:", err);
     } finally {
