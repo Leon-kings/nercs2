@@ -2215,7 +2215,7 @@ import {
    API CLIENT
    ============================================================ */
 const API_BASE_URL =
-  (import.meta as any)?.env?.VITE_API_URL || "https://nercs2node.onrender.com";
+  (import.meta as any)?.env?.VITE_API_URL || "https://mongodb.g.hubfly.app";
 
 const TOKEN_KEY = "nercs2_token";
 const USER_KEY = "nercs2_user";
