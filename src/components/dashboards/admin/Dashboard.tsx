@@ -1,7 +1,4 @@
-// pages/dashboard/Dashboard.tsx
-"use client";
-
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import axios from "axios";
 import {
@@ -32,7 +29,27 @@ import {
   HourglassEmpty as HourglassIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
   ErrorOutlined as ErrorOutlineIcon,
+  Add as AddIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  Save as SaveIcon,
+  Send as SendIcon,
 } from "@mui/icons-material";
+
+/* ============================================================
+   API CLIENT
+   ============================================================ */
+const api = axios.create({
+  baseURL: "https://mongodb.g.hubfly.app",
+  headers: { "Content-Type": "application/json" },
+});
+
+api.interceptors.request.use((config) => {
+  const token =
+    localStorage.getItem("token") || localStorage.getItem("nercs2_token");
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
 /* ============================================================
    INLINE ERROR BOUNDARY
@@ -40,7 +57,6 @@ import {
 interface ErrorBoundaryProps {
   children: React.ReactNode;
 }
-
 interface ErrorBoundaryState {
   hasError: boolean;
   message?: string;
@@ -127,52 +143,71 @@ interface StatCard {
   modalDescription: string;
 }
 
+interface Reply {
+  _id: string;
+  sender: "user" | "admin" | "resident";
+  senderName: string;
+  senderEmail: string;
+  message: string;
+  createdAt: string;
+}
+
 interface Incident {
-  id: string;
+  _id: string;
   reference: string;
   title: string;
   category: string;
   priority: "Critical" | "High" | "Medium" | "Low";
   status: string;
+  description?: string;
   location: string;
+  latitude?: number;
+  longitude?: number;
   reporter: string;
+  reporterPhone?: string;
+  reporterEmail?: string;
   responder?: string;
-  submittedAt: string;
-  updatedAt: string;
+  submittedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  replies?: Reply[];
 }
 
 interface Assignment {
-  id: string;
+  _id: string;
   reference: string;
   incidentRef: string;
   incidentTitle: string;
   responder: string;
   status: "Assigned" | "Acknowledged" | "In Progress" | "Completed";
-  assignedAt: string;
+  assignedAt?: string;
+  createdAt?: string;
   priority: "Critical" | "High" | "Medium" | "Low";
 }
 
 interface Update {
-  id: string;
+  _id: string;
   incidentRef: string;
   incidentTitle: string;
   author: string;
   action: string;
-  timestamp: string;
+  timestamp?: string;
+  createdAt?: string;
   type: "status" | "assignment" | "review" | "closure";
 }
 
-type ModalType = "viewAll" | "incidentDetail" | "assignmentDetail" | null;
+type ModalType =
+  | "viewAll"
+  | "incidentDetail"
+  | "assignmentDetail"
+  | "incidentCreate"
+  | "incidentEdit"
+  | "incidentDelete"
+  | null;
 
 /* ============================================================
    HELPERS
    ============================================================ */
-
-/**
- * Normalize ANY API response into an array of T.
- * Handles: plain arrays, { data/items/results/... : [...] },
- * HTML strings, null, undefined, numbers → []
- */
 function asArray<T>(raw: unknown): T[] {
   if (Array.isArray(raw)) return raw as T[];
   if (raw && typeof raw === "object") {
@@ -184,12 +219,75 @@ function asArray<T>(raw: unknown): T[] {
       "incidents",
       "assignments",
       "updates",
+      "reports",
       "records",
     ]) {
       if (Array.isArray(obj[key])) return obj[key] as T[];
     }
   }
   return [];
+}
+
+function dateStr(iso?: string): string {
+  if (!iso) return "—";
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch {
+    return iso;
+  }
+}
+
+function normalizeIncident(raw: any): Incident {
+  return {
+    _id: raw._id || raw.id || raw.reference || String(Math.random()),
+    reference: raw.reference || "—",
+    title: raw.title || "Untitled incident",
+    category: raw.category || "Other",
+    priority: raw.priority || "Medium",
+    status: raw.status || "Submitted",
+    description: raw.description || "",
+    location: raw.location || "—",
+    latitude: raw.latitude,
+    longitude: raw.longitude,
+    reporter: raw.reporter || raw.reporterName || "—",
+    reporterPhone: raw.reporterPhone,
+    reporterEmail: raw.reporterEmail,
+    responder: raw.responder || raw.assignedTo || undefined,
+    submittedAt: raw.submittedAt || raw.createdAt,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    replies: Array.isArray(raw.replies) ? raw.replies : [],
+  };
+}
+
+function normalizeAssignment(raw: any): Assignment {
+  return {
+    _id: raw._id || raw.id || raw.reference || String(Math.random()),
+    reference: raw.reference || "—",
+    incidentRef: raw.incidentRef || raw.incidentReference || "—",
+    incidentTitle: raw.incidentTitle || "—",
+    responder: raw.responder || raw.assignedTo || "—",
+    status: raw.status || "Assigned",
+    assignedAt: raw.assignedAt || raw.createdAt,
+    createdAt: raw.createdAt,
+    priority: raw.priority || "Medium",
+  };
+}
+
+function normalizeUpdate(raw: any): Update {
+  return {
+    _id: raw._id || raw.id || String(Math.random()),
+    incidentRef: raw.incidentRef || raw.incidentReference || "—",
+    incidentTitle: raw.incidentTitle || "—",
+    author: raw.author || raw.actor || "System",
+    action: raw.action || raw.description || "—",
+    timestamp: raw.timestamp || raw.createdAt,
+    createdAt: raw.createdAt,
+    type: raw.type || "status",
+  };
 }
 
 const getPriorityColor = (priority: string) => {
@@ -249,147 +347,6 @@ const getUpdateIcon = (type: Update["type"]): React.ReactNode => {
 };
 
 /* ============================================================
-   DEMO DATA
-   ============================================================ */
-const demoIncidents: Incident[] = [
-  {
-    id: "1",
-    reference: "NER-2024-001",
-    title: "Road accident near Kimironko market",
-    category: "Road Accident",
-    priority: "Critical",
-    status: "In Progress",
-    location: "Kimironko, Gasabo",
-    reporter: "Aline U.",
-    responder: "Team Alpha",
-    submittedAt: "2024-06-01 09:12",
-    updatedAt: "2024-06-01 09:40",
-  },
-  {
-    id: "2",
-    reference: "NER-2024-002",
-    title: "Flooded drainage on KG 11 Ave",
-    category: "Flooding",
-    priority: "High",
-    status: "Assigned",
-    location: "Remera, Gasabo",
-    reporter: "Eric M.",
-    responder: "Team Bravo",
-    submittedAt: "2024-06-01 08:05",
-    updatedAt: "2024-06-01 08:55",
-  },
-  {
-    id: "3",
-    reference: "NER-2024-003",
-    title: "Broken street light creating safety risk",
-    category: "Infrastructure",
-    priority: "Medium",
-    status: "Under Review",
-    location: "Kacyiru, Gasabo",
-    reporter: "Diane K.",
-    submittedAt: "2024-06-01 07:30",
-    updatedAt: "2024-06-01 07:45",
-  },
-  {
-    id: "4",
-    reference: "NER-2024-004",
-    title: "Suspicious activity reported near school",
-    category: "Security",
-    priority: "High",
-    status: "Verified",
-    location: "Nyarutarama, Gasabo",
-    reporter: "Jean P.",
-    submittedAt: "2024-05-31 18:20",
-    updatedAt: "2024-05-31 19:00",
-  },
-  {
-    id: "5",
-    reference: "NER-2024-005",
-    title: "Minor fire contained in kitchen",
-    category: "Fire",
-    priority: "Critical",
-    status: "Resolved",
-    location: "Kibagabaga, Gasabo",
-    reporter: "Claudine N.",
-    responder: "Team Charlie",
-    submittedAt: "2024-05-31 14:10",
-    updatedAt: "2024-05-31 15:30",
-  },
-];
-
-const demoAssignments: Assignment[] = [
-  {
-    id: "a1",
-    reference: "ASG-001",
-    incidentRef: "NER-2024-001",
-    incidentTitle: "Road accident near Kimironko market",
-    responder: "Team Alpha",
-    status: "In Progress",
-    assignedAt: "2024-06-01 09:20",
-    priority: "Critical",
-  },
-  {
-    id: "a2",
-    reference: "ASG-002",
-    incidentRef: "NER-2024-002",
-    incidentTitle: "Flooded drainage on KG 11 Ave",
-    responder: "Team Bravo",
-    status: "Acknowledged",
-    assignedAt: "2024-06-01 08:15",
-    priority: "High",
-  },
-  {
-    id: "a3",
-    reference: "ASG-003",
-    incidentRef: "NER-2024-005",
-    incidentTitle: "Minor fire contained in kitchen",
-    responder: "Team Charlie",
-    status: "Completed",
-    assignedAt: "2024-05-31 14:15",
-    priority: "Critical",
-  },
-];
-
-const demoUpdates: Update[] = [
-  {
-    id: "u1",
-    incidentRef: "NER-2024-001",
-    incidentTitle: "Road accident near Kimironko market",
-    author: "Coordinator J. Doe",
-    action: "Priority set to Critical",
-    timestamp: "2024-06-01 09:18",
-    type: "review",
-  },
-  {
-    id: "u2",
-    incidentRef: "NER-2024-002",
-    incidentTitle: "Flooded drainage on KG 11 Ave",
-    author: "Coordinator A. Smith",
-    action: "Assigned to Team Bravo",
-    timestamp: "2024-06-01 08:15",
-    type: "assignment",
-  },
-  {
-    id: "u3",
-    incidentRef: "NER-2024-005",
-    incidentTitle: "Minor fire contained in kitchen",
-    author: "Team Charlie",
-    action: "Status changed to Resolved",
-    timestamp: "2024-05-31 15:30",
-    type: "status",
-  },
-  {
-    id: "u4",
-    incidentRef: "NER-2024-003",
-    incidentTitle: "Broken street light creating safety risk",
-    author: "Coordinator J. Doe",
-    action: "Marked Under Review",
-    timestamp: "2024-06-01 07:45",
-    type: "review",
-  },
-];
-
-/* ============================================================
    ANIMATION VARIANTS
    ============================================================ */
 const containerVariants = {
@@ -399,7 +356,6 @@ const containerVariants = {
     transition: { staggerChildren: 0.06, delayChildren: 0.1 },
   },
 };
-
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
   visible: {
@@ -408,7 +364,6 @@ const itemVariants: Variants = {
     transition: { type: "spring", stiffness: 200, damping: 24 },
   },
 };
-
 const modalVariants: Variants = {
   hidden: { opacity: 0, scale: 0.95, y: 30 },
   visible: {
@@ -419,7 +374,6 @@ const modalVariants: Variants = {
   },
   exit: { opacity: 0, scale: 0.95, y: 30, transition: { duration: 0.2 } },
 };
-
 const backdropVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1 },
@@ -427,11 +381,11 @@ const backdropVariants = {
 };
 
 /* ============================================================
-   INNER DASHBOARD (pure, no boundary)
+   INNER DASHBOARD
    ============================================================ */
 const DashboardInner: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -452,63 +406,86 @@ const DashboardInner: React.FC = () => {
   /* -------- Load user -------- */
   useEffect(() => {
     try {
-      const storedUser = localStorage.getItem("nercs2_user");
+      const storedUser =
+        localStorage.getItem("user_data") ||
+        localStorage.getItem("nercs2_user");
       if (storedUser) {
         const parsedUser = JSON.parse(storedUser);
-        if (parsedUser?.isAuthenticated) setUser(parsedUser);
+        setUser(parsedUser);
       }
     } catch (err) {
       console.error("Session check failed:", err);
     }
   }, []);
 
-  /* -------- Fetch dashboard data (FIXED) -------- */
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const [incidentsRes, assignmentsRes, updatesRes] = await Promise.all([
-          axios.get("/api/dashboard/incidents").catch(() => ({ data: [] })),
-          axios.get("/api/dashboard/assignments").catch(() => ({ data: [] })),
-          axios.get("/api/dashboard/updates").catch(() => ({ data: [] })),
-        ]);
-
-        const safeIncidents = asArray<Incident>(incidentsRes?.data);
-        const safeAssignments = asArray<Assignment>(assignmentsRes?.data);
-        const safeUpdates = asArray<Update>(updatesRes?.data);
-
-        if (
-          safeIncidents.length === 0 &&
-          safeAssignments.length === 0 &&
-          safeUpdates.length === 0
-        ) {
-          setError(
-            "Live API data unavailable. Showing demo records for preview.",
+  /* -------- Fetch Dashboard Data (API) -------- */
+  const fetchDashboardData = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const [reportsRes, assignmentsRes, updatesRes] = await Promise.all([
+        api.get("/api/risk-reports").catch((e) => {
+          console.error(
+            "Reports fetch failed:",
+            e?.response?.data || e?.message
           );
-          setIncidents(demoIncidents);
-          setAssignments(demoAssignments);
-          setUpdates(demoUpdates);
-        } else {
-          setIncidents(safeIncidents);
-          setAssignments(safeAssignments);
-          setUpdates(safeUpdates);
-        }
-      } catch (err: any) {
-        console.error("Dashboard fetch failed:", err);
+          return { data: [] };
+        }),
+        api.get("/api/dashboard/assignments").catch((e) => {
+          console.error(
+            "Assignments fetch failed:",
+            e?.response?.data || e?.message
+          );
+          return { data: [] };
+        }),
+        api.get("/api/dashboard/updates").catch((e) => {
+          console.error(
+            "Updates fetch failed:",
+            e?.response?.data || e?.message
+          );
+          return { data: [] };
+        }),
+      ]);
+
+      const safeIncidents = asArray<any>(reportsRes?.data).map(
+        normalizeIncident
+      );
+      const safeAssignments = asArray<any>(assignmentsRes?.data).map(
+        normalizeAssignment
+      );
+      const safeUpdates = asArray<any>(updatesRes?.data).map(normalizeUpdate);
+
+      setIncidents(safeIncidents);
+      setAssignments(safeAssignments);
+      setUpdates(safeUpdates);
+
+      if (
+        safeIncidents.length === 0 &&
+        safeAssignments.length === 0 &&
+        safeUpdates.length === 0
+      ) {
         setError(
-          err?.response?.data?.message ||
-            "Unable to load dashboard data. Showing demo records.",
+          "No dashboard data available yet. New incidents and assignments will appear here."
         );
-        setIncidents(demoIncidents);
-        setAssignments(demoAssignments);
-        setUpdates(demoUpdates);
-      } finally {
-        setIsLoading(false);
       }
-    };
-    fetchDashboardData();
+    } catch (err: any) {
+      console.error("Dashboard fetch failed:", err);
+      setError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Unable to load dashboard data."
+      );
+      setIncidents([]);
+      setAssignments([]);
+      setUpdates([]);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
 
   /* -------- Scroll listener -------- */
   useEffect(() => {
@@ -551,16 +528,17 @@ const DashboardInner: React.FC = () => {
 
   /* -------- Derived data -------- */
   const openIncidents = safeIncidents.filter(
-    (i) => !["Closed", "Resolved", "Cancelled", "Duplicate"].includes(i.status),
+    (i) =>
+      !["Closed", "Resolved", "Cancelled", "Duplicate"].includes(i.status)
   );
   const criticalIncidents = safeIncidents.filter(
-    (i) => i.priority === "Critical",
+    (i) => i.priority === "Critical"
   );
   const activeAssignments = safeAssignments.filter(
-    (a) => a.status !== "Completed",
+    (a) => a.status !== "Completed"
   );
   const resolvedIncidents = safeIncidents.filter((i) =>
-    ["Resolved", "Closed"].includes(i.status),
+    ["Resolved", "Closed"].includes(i.status)
   );
 
   const statCards: StatCard[] = [
@@ -637,6 +615,27 @@ const DashboardInner: React.FC = () => {
     setModalDescription(assignment.incidentTitle);
   };
 
+  const openCreateIncident = () => {
+    setSelectedItem(null);
+    setModalType("incidentCreate");
+    setModalTitle("New Incident");
+    setModalDescription("Create a new risk report");
+  };
+
+  const openEditIncident = (incident: Incident) => {
+    setSelectedItem(incident);
+    setModalType("incidentEdit");
+    setModalTitle(`Edit ${incident.reference}`);
+    setModalDescription(incident.title);
+  };
+
+  const openDeleteIncident = (incident: Incident) => {
+    setSelectedItem(incident);
+    setModalType("incidentDelete");
+    setModalTitle(`Delete ${incident.reference}`);
+    setModalDescription(incident.title);
+  };
+
   const closeModal = () => {
     setModalType(null);
     setModalTitle("");
@@ -702,7 +701,7 @@ const DashboardInner: React.FC = () => {
                     Welcome back,
                   </span>
                   <span className="text-white text-[10px] xs:text-xs sm:text-sm font-semibold">
-                    {user?.name || "Guest"}
+                    {user?.name || (user as any)?.fullName || "Guest"}
                   </span>
                   <span className="text-gray-600">•</span>
                   <span className="inline-flex items-center space-x-1 text-blue-400 text-[10px] xs:text-xs sm:text-sm">
@@ -718,19 +717,22 @@ const DashboardInner: React.FC = () => {
               className="flex items-center space-x-2"
             >
               <button
-                onClick={() => window.location.reload()}
-                className="flex items-center space-x-1 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg hover:border-blue-400 hover:text-blue-400 transition-colors text-[10px] xs:text-xs sm:text-sm"
+                onClick={fetchDashboardData}
+                disabled={isLoading}
+                className="flex items-center space-x-1 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg hover:border-blue-400 hover:text-blue-400 transition-colors text-[10px] xs:text-xs sm:text-sm disabled:opacity-50"
               >
-                <RefreshIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>Refresh</span>
+                <RefreshIcon
+                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLoading ? "animate-spin" : ""}`}
+                />
+                <span>{isLoading ? "Loading…" : "Refresh"}</span>
               </button>
-              <a
-                href="/reports/new"
+              <button
+                onClick={openCreateIncident}
                 className="flex items-center space-x-1 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-blue-400 text-black rounded-lg hover:bg-blue-300 transition-colors text-[10px] xs:text-xs sm:text-sm font-semibold"
               >
-                <ReportProblemIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <AddIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span>New Report</span>
-              </a>
+              </button>
             </motion.div>
           </div>
         </motion.div>
@@ -747,12 +749,18 @@ const DashboardInner: React.FC = () => {
               <WarningIcon className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <p className="text-yellow-500 text-[10px] xs:text-xs sm:text-sm font-semibold">
-                  Demo Data Shown
+                  Notice
                 </p>
                 <p className="text-gray-400 text-[10px] xs:text-xs sm:text-sm mt-0.5">
                   {error}
                 </p>
               </div>
+              <button
+                onClick={fetchDashboardData}
+                className="text-yellow-500 hover:text-yellow-300 text-[10px] xs:text-xs sm:text-sm font-semibold shrink-0"
+              >
+                Retry
+              </button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -784,7 +792,11 @@ const DashboardInner: React.FC = () => {
               <div
                 className={`font-bold text-2xl sm:text-3xl md:text-4xl ${card.color}`}
               >
-                {card.value}
+                {isLoading ? (
+                  <div className="w-12 h-9 bg-gray-800 rounded animate-pulse" />
+                ) : (
+                  card.value
+                )}
               </div>
               <div className="text-white font-semibold text-[11px] xs:text-xs sm:text-sm mt-0.5">
                 {card.label}
@@ -845,50 +857,68 @@ const DashboardInner: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              {safeIncidents.slice(0, 5).map((incident) => (
-                <motion.button
-                  key={incident.id}
-                  whileHover={{ scale: 1.01, x: 4 }}
-                  onClick={() => openIncidentDetail(incident)}
-                  className="w-full text-left flex items-start space-x-2.5 p-2.5 sm:p-3 bg-gray-950/50 border border-gray-800 rounded-lg hover:border-blue-400/40 transition-all"
-                >
-                  <div
-                    className={`shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center ${getPriorityColor(
-                      incident.priority,
-                    )}`}
+              {isLoading && (
+                <div className="space-y-2">
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="p-2.5 sm:p-3 bg-gray-950/50 border border-gray-800 rounded-lg animate-pulse"
+                    >
+                      <div className="h-4 bg-gray-800 rounded w-3/4 mb-2" />
+                      <div className="h-3 bg-gray-800 rounded w-1/2" />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!isLoading &&
+                safeIncidents.slice(0, 5).map((incident) => (
+                  <motion.button
+                    key={incident._id}
+                    whileHover={{ scale: 1.01, x: 4 }}
+                    onClick={() => openIncidentDetail(incident)}
+                    className="w-full text-left flex items-start space-x-2.5 p-2.5 sm:p-3 bg-gray-950/50 border border-gray-800 rounded-lg hover:border-blue-400/40 transition-all"
                   >
-                    <PriorityIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-white font-semibold text-[11px] xs:text-xs sm:text-sm truncate">
-                        {incident.title}
-                      </span>
-                      <span
-                        className={`shrink-0 px-1.5 py-0.5 rounded text-[8px] xs:text-[9px] sm:text-[10px] font-semibold border ${getStatusColor(
-                          incident.status,
-                        )}`}
-                      >
-                        {incident.status}
-                      </span>
+                    <div
+                      className={`shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center ${getPriorityColor(
+                        incident.priority
+                      )}`}
+                    >
+                      <PriorityIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
-                    <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-1 text-[9px] xs:text-[10px] sm:text-xs text-gray-500">
-                      <span className="font-mono">{incident.reference}</span>
-                      <span>•</span>
-                      <span className="flex items-center space-x-0.5">
-                        <LocationIcon className="w-3 h-3" />
-                        <span>{incident.location}</span>
-                      </span>
-                      <span>•</span>
-                      <span className="flex items-center space-x-0.5">
-                        <AccessTimeIcon className="w-3 h-3" />
-                        <span>{incident.submittedAt}</span>
-                      </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-white font-semibold text-[11px] xs:text-xs sm:text-sm truncate">
+                          {incident.title}
+                        </span>
+                        <span
+                          className={`shrink-0 px-1.5 py-0.5 rounded text-[8px] xs:text-[9px] sm:text-[10px] font-semibold border ${getStatusColor(
+                            incident.status
+                          )}`}
+                        >
+                          {incident.status}
+                        </span>
+                      </div>
+                      <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-1 text-[9px] xs:text-[10px] sm:text-xs text-gray-500">
+                        <span className="font-mono">{incident.reference}</span>
+                        <span>•</span>
+                        <span className="flex items-center space-x-0.5">
+                          <LocationIcon className="w-3 h-3" />
+                          <span>{incident.location}</span>
+                        </span>
+                        <span>•</span>
+                        <span className="flex items-center space-x-0.5">
+                          <AccessTimeIcon className="w-3 h-3" />
+                          <span>
+                            {dateStr(incident.submittedAt || incident.createdAt)}
+                          </span>
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </motion.button>
-              ))}
-              {safeIncidents.length === 0 && (
+                  </motion.button>
+                ))}
+
+              {!isLoading && safeIncidents.length === 0 && (
                 <div className="text-center py-8">
                   <ReportProblemIcon className="w-10 h-10 text-gray-700 mx-auto mb-2" />
                   <p className="text-gray-500 text-xs sm:text-sm">
@@ -912,31 +942,49 @@ const DashboardInner: React.FC = () => {
             </h2>
 
             <div className="space-y-2">
-              {safeUpdates.slice(0, 5).map((update) => (
-                <motion.div
-                  key={update.id}
-                  whileHover={{ x: 3 }}
-                  className="flex items-start space-x-2 p-2 bg-gray-950/50 border border-gray-800 rounded-lg"
-                >
-                  <div className="shrink-0 w-7 h-7 sm:w-8 sm:h-8 bg-blue-400/10 border border-blue-400/20 rounded-lg flex items-center justify-center text-blue-400">
-                    {getUpdateIcon(update.type)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-gray-300 text-[10px] xs:text-xs sm:text-sm leading-snug">
-                      <span className="text-blue-400 font-semibold">
-                        {update.author}
-                      </span>{" "}
-                      {update.action}
-                    </p>
-                    <div className="flex items-center space-x-1.5 mt-0.5 text-[9px] xs:text-[10px] sm:text-xs text-gray-500">
-                      <span className="font-mono">{update.incidentRef}</span>
-                      <span>•</span>
-                      <span>{update.timestamp}</span>
+              {isLoading && (
+                <div className="space-y-2">
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="p-2 bg-gray-950/50 border border-gray-800 rounded-lg animate-pulse"
+                    >
+                      <div className="h-3 bg-gray-800 rounded w-2/3 mb-1" />
+                      <div className="h-2 bg-gray-800 rounded w-1/2" />
                     </div>
-                  </div>
-                </motion.div>
-              ))}
-              {safeUpdates.length === 0 && (
+                  ))}
+                </div>
+              )}
+
+              {!isLoading &&
+                safeUpdates.slice(0, 5).map((update) => (
+                  <motion.div
+                    key={update._id}
+                    whileHover={{ x: 3 }}
+                    className="flex items-start space-x-2 p-2 bg-gray-950/50 border border-gray-800 rounded-lg"
+                  >
+                    <div className="shrink-0 w-7 h-7 sm:w-8 sm:h-8 bg-blue-400/10 border border-blue-400/20 rounded-lg flex items-center justify-center text-blue-400">
+                      {getUpdateIcon(update.type)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-gray-300 text-[10px] xs:text-xs sm:text-sm leading-snug">
+                        <span className="text-blue-400 font-semibold">
+                          {update.author}
+                        </span>{" "}
+                        {update.action}
+                      </p>
+                      <div className="flex items-center space-x-1.5 mt-0.5 text-[9px] xs:text-[10px] sm:text-xs text-gray-500">
+                        <span className="font-mono">{update.incidentRef}</span>
+                        <span>•</span>
+                        <span>
+                          {dateStr(update.timestamp || update.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+
+              {!isLoading && safeUpdates.length === 0 && (
                 <div className="text-center py-6">
                   <TimelineIcon className="w-9 h-9 text-gray-700 mx-auto mb-2" />
                   <p className="text-gray-500 text-xs sm:text-sm">
@@ -993,7 +1041,7 @@ const DashboardInner: React.FC = () => {
               <tbody>
                 {safeAssignments.map((assignment) => (
                   <tr
-                    key={assignment.id}
+                    key={assignment._id}
                     onClick={() => openAssignmentDetail(assignment)}
                     className="border-b border-gray-900 hover:bg-gray-950/50 cursor-pointer transition-colors"
                   >
@@ -1009,20 +1057,20 @@ const DashboardInner: React.FC = () => {
                     <td className="py-2 px-2">
                       <span
                         className={`inline-block px-1.5 py-0.5 rounded text-[8px] xs:text-[9px] sm:text-[10px] font-semibold border ${getStatusColor(
-                          assignment.status,
+                          assignment.status
                         )}`}
                       >
                         {assignment.status}
                       </span>
                     </td>
                     <td className="py-2 px-2 text-gray-500 text-[9px] xs:text-[10px] sm:text-xs hidden md:table-cell">
-                      {assignment.assignedAt}
+                      {dateStr(assignment.assignedAt || assignment.createdAt)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {safeAssignments.length === 0 && (
+            {!isLoading && safeAssignments.length === 0 && (
               <div className="text-center py-8">
                 <AssignmentIcon className="w-10 h-10 text-gray-700 mx-auto mb-2" />
                 <p className="text-gray-500 text-xs sm:text-sm">
@@ -1087,6 +1135,15 @@ const DashboardInner: React.FC = () => {
                       )}
                       {modalType === "assignmentDetail" && (
                         <AssignmentIcon className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
+                      )}
+                      {modalType === "incidentCreate" && (
+                        <AddIcon className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
+                      )}
+                      {modalType === "incidentEdit" && (
+                        <EditIcon className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
+                      )}
+                      {modalType === "incidentDelete" && (
+                        <DeleteIcon className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
                       )}
                     </div>
                     <div className="min-w-0">
@@ -1163,28 +1220,30 @@ const DashboardInner: React.FC = () => {
 
                       <div className="space-y-2">
                         {filteredIncidents.map((incident) => (
-                          <motion.button
-                            key={incident.id}
+                          <motion.div
+                            key={incident._id}
                             whileHover={{ scale: 1.01, x: 3 }}
-                            onClick={() => openIncidentDetail(incident)}
                             className="w-full text-left p-2.5 sm:p-3 bg-gray-950 border border-gray-800 rounded-lg hover:border-blue-400/50 transition-all"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0 flex-1">
+                              <div
+                                className="min-w-0 flex-1 cursor-pointer"
+                                onClick={() => openIncidentDetail(incident)}
+                              >
                                 <div className="flex items-center flex-wrap gap-1.5 mb-1">
                                   <span className="text-blue-400 font-mono text-[9px] xs:text-[10px] sm:text-xs">
                                     {incident.reference}
                                   </span>
                                   <span
                                     className={`px-1.5 py-0.5 rounded text-[8px] xs:text-[9px] sm:text-[10px] font-semibold border ${getPriorityColor(
-                                      incident.priority,
+                                      incident.priority
                                     )}`}
                                   >
                                     {incident.priority}
                                   </span>
                                   <span
                                     className={`px-1.5 py-0.5 rounded text-[8px] xs:text-[9px] sm:text-[10px] font-semibold border ${getStatusColor(
-                                      incident.status,
+                                      incident.status
                                     )}`}
                                   >
                                     {incident.status}
@@ -1203,13 +1262,40 @@ const DashboardInner: React.FC = () => {
                                   <span>•</span>
                                   <span className="flex items-center space-x-0.5">
                                     <AccessTimeIcon className="w-3 h-3" />
-                                    <span>{incident.submittedAt}</span>
+                                    <span>
+                                      {dateStr(
+                                        incident.submittedAt ||
+                                          incident.createdAt
+                                      )}
+                                    </span>
                                   </span>
                                 </div>
                               </div>
-                              <ArrowForwardIcon className="w-4 h-4 text-gray-600 shrink-0 mt-1" />
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openEditIncident(incident);
+                                  }}
+                                  className="p-1.5 text-yellow-400 hover:bg-yellow-500/10 rounded transition-colors"
+                                  title="Edit"
+                                >
+                                  <EditIcon className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openDeleteIncident(incident);
+                                  }}
+                                  className="p-1.5 text-red-400 hover:bg-red-500/10 rounded transition-colors"
+                                  title="Delete"
+                                >
+                                  <DeleteIcon className="w-4 h-4" />
+                                </button>
+                                <ArrowForwardIcon className="w-4 h-4 text-gray-600 mt-0.5" />
+                              </div>
                             </div>
-                          </motion.button>
+                          </motion.div>
                         ))}
                         {filteredIncidents.length === 0 && (
                           <div className="text-center py-10">
@@ -1227,6 +1313,14 @@ const DashboardInner: React.FC = () => {
                     <IncidentDetailContent
                       incident={selectedItem as Incident}
                       updates={safeUpdates}
+                      user={user}
+                      onEdit={() =>
+                        openEditIncident(selectedItem as Incident)
+                      }
+                      onDelete={() =>
+                        openDeleteIncident(selectedItem as Incident)
+                      }
+                      onRefresh={fetchDashboardData}
                     />
                   )}
 
@@ -1235,25 +1329,56 @@ const DashboardInner: React.FC = () => {
                       assignment={selectedItem as Assignment}
                     />
                   )}
-                </div>
 
-                <div className="flex items-center justify-end space-x-2 p-3 sm:p-4 border-t border-gray-800 shrink-0">
-                  <button
-                    onClick={closeModal}
-                    className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-[10px] xs:text-xs sm:text-sm hover:border-blue-400 hover:text-blue-400 transition-colors"
-                  >
-                    Close
-                  </button>
-                  {modalType === "viewAll" && (
-                    <a
-                      href="/reports"
-                      className="flex items-center space-x-1 px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-400 text-black rounded-lg font-semibold text-[10px] xs:text-xs sm:text-sm hover:bg-blue-300 transition-colors"
-                    >
-                      <span>Full Reports</span>
-                      <ArrowForwardIcon className="w-3.5 h-3.5" />
-                    </a>
+                  {modalType === "incidentCreate" && (
+                    <IncidentFormContent
+                      mode="create"
+                      user={user}
+                      onClose={closeModal}
+                      onRefresh={fetchDashboardData}
+                    />
+                  )}
+
+                  {modalType === "incidentEdit" && selectedItem && (
+                    <IncidentFormContent
+                      mode="edit"
+                      incident={selectedItem as Incident}
+                      user={user}
+                      onClose={closeModal}
+                      onRefresh={fetchDashboardData}
+                    />
+                  )}
+
+                  {modalType === "incidentDelete" && selectedItem && (
+                    <IncidentDeleteContent
+                      incident={selectedItem as Incident}
+                      onClose={closeModal}
+                      onRefresh={fetchDashboardData}
+                    />
                   )}
                 </div>
+
+                {modalType !== "incidentCreate" &&
+                  modalType !== "incidentEdit" &&
+                  modalType !== "incidentDelete" && (
+                    <div className="flex items-center justify-end space-x-2 p-3 sm:p-4 border-t border-gray-800 shrink-0">
+                      <button
+                        onClick={closeModal}
+                        className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-[10px] xs:text-xs sm:text-sm hover:border-blue-400 hover:text-blue-400 transition-colors"
+                      >
+                        Close
+                      </button>
+                      {modalType === "viewAll" && (
+                        <a
+                          href="/reports"
+                          className="flex items-center space-x-1 px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-400 text-black rounded-lg font-semibold text-[10px] xs:text-xs sm:text-sm hover:bg-blue-300 transition-colors"
+                        >
+                          <span>Full Reports</span>
+                          <ArrowForwardIcon className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  )}
               </motion.div>
             </div>
           </>
@@ -1291,16 +1416,70 @@ const DashboardInner: React.FC = () => {
 };
 
 /* ============================================================
-   INCIDENT DETAIL CONTENT
+   INCIDENT DETAIL CONTENT (with replies from API)
    ============================================================ */
 const IncidentDetailContent: React.FC<{
   incident: Incident;
   updates: Update[];
-}> = ({ incident, updates }) => {
+  user: User | null;
+  onEdit: () => void;
+  onDelete: () => void;
+  onRefresh: () => void;
+}> = ({ incident, updates, user, onEdit, onDelete, onRefresh }) => {
   const safeUpdates = Array.isArray(updates) ? updates : [];
   const relatedUpdates = safeUpdates.filter(
-    (u) => u.incidentRef === incident.reference,
+    (u) => u.incidentRef === incident.reference
   );
+
+  const [replies, setReplies] = useState<Reply[]>(incident.replies || []);
+  const [loadingReplies, setLoadingReplies] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [sending, setSending] = useState(false);
+
+  // GET /api/risk-reports/:id/replies
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingReplies(true);
+    api
+      .get(`/api/risk-reports/${incident._id}/replies`)
+      .then((res) => {
+        if (!cancelled) {
+          const raw = asArray<Reply>(res?.data);
+          setReplies(raw);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingReplies(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [incident._id]);
+
+  const handleSendReply = async () => {
+    if (!replyText.trim()) return;
+    setSending(true);
+    try {
+      const res = await api.post(
+        `/api/risk-reports/${incident._id}/replies`,
+        {
+          sender: "admin",
+          senderName: user?.name || (user as any)?.fullName || "Admin",
+          senderEmail: user?.email || "",
+          message: replyText.trim(),
+        }
+      );
+      const newReply = res?.data?.data || res?.data;
+      if (newReply) setReplies((prev) => [...prev, newReply]);
+      setReplyText("");
+      onRefresh();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <div className="space-y-3">
@@ -1310,14 +1489,14 @@ const IncidentDetailContent: React.FC<{
         </span>
         <span
           className={`px-2 py-0.5 rounded text-[9px] xs:text-[10px] sm:text-xs font-semibold border ${getPriorityColor(
-            incident.priority,
+            incident.priority
           )}`}
         >
           {incident.priority}
         </span>
         <span
           className={`px-2 py-0.5 rounded text-[9px] xs:text-[10px] sm:text-xs font-semibold border ${getStatusColor(
-            incident.status,
+            incident.status
           )}`}
         >
           {incident.status}
@@ -1333,8 +1512,40 @@ const IncidentDetailContent: React.FC<{
           label="Responder"
           value={incident.responder || "Unassigned"}
         />
-        <DetailRow label="Submitted" value={incident.submittedAt} />
-        <DetailRow label="Last Updated" value={incident.updatedAt} />
+        <DetailRow
+          label="Submitted"
+          value={dateStr(incident.submittedAt || incident.createdAt)}
+        />
+        <DetailRow
+          label="Last Updated"
+          value={dateStr(incident.updatedAt || incident.createdAt)}
+        />
+      </div>
+
+      {incident.description && (
+        <div>
+          <h3 className="text-blue-400 font-bold text-xs sm:text-sm uppercase tracking-wider mb-2">
+            Description
+          </h3>
+          <p className="text-gray-300 text-[11px] sm:text-sm leading-relaxed p-2 bg-gray-950 border border-gray-800 rounded-lg">
+            {incident.description}
+          </p>
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        <button
+          onClick={onEdit}
+          className="flex items-center gap-1 px-3 py-1.5 bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 rounded-lg hover:bg-yellow-500/20 transition-colors text-xs font-semibold"
+        >
+          <EditIcon className="w-4 h-4" /> Edit
+        </button>
+        <button
+          onClick={onDelete}
+          className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 border border-red-500/30 text-red-400 rounded-lg hover:bg-red-500/20 transition-colors text-xs font-semibold"
+        >
+          <DeleteIcon className="w-4 h-4" /> Delete
+        </button>
       </div>
 
       <div>
@@ -1346,7 +1557,7 @@ const IncidentDetailContent: React.FC<{
           <div className="space-y-1.5">
             {relatedUpdates.map((u) => (
               <div
-                key={u.id}
+                key={u._id}
                 className="flex items-start space-x-2 p-2 bg-gray-950 border border-gray-800 rounded-lg"
               >
                 <div className="shrink-0 w-7 h-7 bg-blue-400/10 border border-blue-400/20 rounded-lg flex items-center justify-center text-blue-400">
@@ -1360,7 +1571,7 @@ const IncidentDetailContent: React.FC<{
                     {u.action}
                   </p>
                   <span className="text-gray-500 text-[9px] xs:text-[10px] sm:text-xs">
-                    {u.timestamp}
+                    {dateStr(u.timestamp || u.createdAt)}
                   </span>
                 </div>
               </div>
@@ -1373,12 +1584,431 @@ const IncidentDetailContent: React.FC<{
         )}
       </div>
 
+      {/* Replies */}
+      <div>
+        <h3 className="text-blue-400 font-bold text-xs sm:text-sm uppercase tracking-wider mb-2">
+          Replies ({replies.length})
+        </h3>
+        {loadingReplies ? (
+          <p className="text-gray-500 text-xs text-center py-3">
+            Loading replies…
+          </p>
+        ) : (
+          <>
+            <div className="space-y-2 max-h-60 overflow-y-auto mb-2">
+              {replies.map((r) => (
+                <div
+                  key={r._id}
+                  className="p-2 bg-gray-950 border border-gray-800 rounded-lg"
+                >
+                  <p className="text-gray-400 text-[10px] mb-1">
+                    <span className="text-blue-400 font-semibold">
+                      {r.senderName}
+                    </span>{" "}
+                    · {dateStr(r.createdAt)}
+                  </p>
+                  <p className="text-gray-200 text-xs">{r.message}</p>
+                </div>
+              ))}
+              {replies.length === 0 && (
+                <p className="text-gray-500 text-xs text-center py-2">
+                  No replies yet.
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                onKeyDown={(e) =>
+                  e.key === "Enter" && !sending && handleSendReply()
+                }
+                placeholder="Type a reply…"
+                className="flex-1 px-3 py-2 bg-gray-950 border border-gray-700 rounded-lg text-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+              <button
+                onClick={handleSendReply}
+                disabled={sending || !replyText.trim()}
+                className="p-2 bg-blue-400 text-black rounded-lg disabled:opacity-50 hover:bg-blue-300 transition-colors"
+              >
+                {sending ? (
+                  <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <SendIcon className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
       <div className="p-2 bg-yellow-950/20 border border-yellow-900/30 rounded-lg">
         <p className="text-gray-400 text-[9px] xs:text-[10px] sm:text-xs leading-relaxed">
           This record is a shared operational log. Verification is a recorded
           coordinator decision and does not automatically guarantee that every
           reported fact is true.
         </p>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================
+   INCIDENT CREATE / EDIT FORM (POST / PUT)
+   ============================================================ */
+const IncidentFormContent: React.FC<{
+  mode: "create" | "edit";
+  incident?: Incident;
+  user: User | null;
+  onClose: () => void;
+  onRefresh: () => void;
+}> = ({ mode, incident, user, onClose, onRefresh }) => {
+  const [form, setForm] = useState({
+    title: incident?.title || "",
+    category: incident?.category || "Infrastructure",
+    priority: incident?.priority || "Medium",
+    status: incident?.status || "Submitted",
+    description: incident?.description || "",
+    location: incident?.location || "",
+    latitude: String(incident?.latitude ?? ""),
+    longitude: String(incident?.longitude ?? ""),
+    reporter: incident?.reporter || user?.name || (user as any)?.fullName || "",
+    reporterEmail: incident?.reporterEmail || user?.email || "",
+    reporterPhone: incident?.reporterPhone || "",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setSubmitError("");
+
+    try {
+      const payload: any = {
+        title: form.title.trim(),
+        category: form.category,
+        priority: form.priority,
+        description: form.description.trim(),
+        location: form.location.trim(),
+        latitude: parseFloat(form.latitude),
+        longitude: parseFloat(form.longitude),
+        reporter: form.reporter.trim(),
+        reporterEmail: form.reporterEmail.trim(),
+        reporterPhone: form.reporterPhone.trim(),
+      };
+
+      if (mode === "edit") {
+        payload.status = form.status;
+        await api.put(`/api/risk-reports/${incident?._id}`, payload);
+      } else {
+        await api.post("/api/risk-reports", payload);
+      }
+
+      onRefresh();
+      onClose();
+    } catch (err: any) {
+      setSubmitError(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          err?.message ||
+          `Failed to ${mode === "edit" ? "update" : "create"} incident.`
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      {submitError && (
+        <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-xs">
+          {submitError}
+        </div>
+      )}
+
+      <div>
+        <label className="block text-gray-300 text-xs font-medium mb-1">
+          Title
+        </label>
+        <input
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+          placeholder="Incident title"
+          className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-gray-300 text-xs font-medium mb-1">
+            Category
+          </label>
+          <select
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
+            className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+          >
+            <option>Road Accident</option>
+            <option>Flooding</option>
+            <option>Fire</option>
+            <option>Security</option>
+            <option>Infrastructure</option>
+            <option>Hazard</option>
+            <option>Medical</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-gray-300 text-xs font-medium mb-1">
+            Priority
+          </label>
+          <select
+            value={form.priority}
+            onChange={(e) =>
+              setForm({ ...form, priority: e.target.value as any })
+            }
+            className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+          >
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+            <option>Critical</option>
+          </select>
+        </div>
+      </div>
+
+      {mode === "edit" && (
+        <div>
+          <label className="block text-gray-300 text-xs font-medium mb-1">
+            Status
+          </label>
+          <select
+            value={form.status}
+            onChange={(e) => setForm({ ...form, status: e.target.value })}
+            className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+          >
+            <option>Submitted</option>
+            <option>Under Review</option>
+            <option>Verified</option>
+            <option>Assigned</option>
+            <option>In Progress</option>
+            <option>Resolved</option>
+            <option>Closed</option>
+          </select>
+        </div>
+      )}
+
+      <div>
+        <label className="block text-gray-300 text-xs font-medium mb-1">
+          Location
+        </label>
+        <input
+          value={form.location}
+          onChange={(e) => setForm({ ...form, location: e.target.value })}
+          placeholder="e.g., Kimironko, Gasabo"
+          className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-gray-300 text-xs font-medium mb-1">
+            Latitude
+          </label>
+          <input
+            type="number"
+            step="0.000001"
+            value={form.latitude}
+            onChange={(e) => setForm({ ...form, latitude: e.target.value })}
+            placeholder="-1.9536"
+            className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 font-mono"
+          />
+        </div>
+        <div>
+          <label className="block text-gray-300 text-xs font-medium mb-1">
+            Longitude
+          </label>
+          <input
+            type="number"
+            step="0.000001"
+            value={form.longitude}
+            onChange={(e) => setForm({ ...form, longitude: e.target.value })}
+            placeholder="30.0906"
+            className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 font-mono"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-gray-300 text-xs font-medium mb-1">
+          Description
+        </label>
+        <textarea
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          rows={3}
+          placeholder="Describe the incident..."
+          className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
+        />
+      </div>
+
+      {mode === "create" && (
+        <div className="p-3 bg-gray-900/50 border border-gray-800 rounded-xl space-y-3">
+          <h4 className="text-white text-xs font-semibold border-b border-gray-800 pb-2">
+            Reporter Information
+          </h4>
+          <div>
+            <label className="block text-gray-300 text-xs font-medium mb-1">
+              Reporter Name
+            </label>
+            <input
+              value={form.reporter}
+              onChange={(e) =>
+                setForm({ ...form, reporter: e.target.value })
+              }
+              className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+          <div>
+            <label className="block text-gray-300 text-xs font-medium mb-1">
+              Reporter Email
+            </label>
+            <input
+              type="email"
+              value={form.reporterEmail}
+              onChange={(e) =>
+                setForm({ ...form, reporterEmail: e.target.value })
+              }
+              className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+          <div>
+            <label className="block text-gray-300 text-xs font-medium mb-1">
+              Reporter Phone
+            </label>
+            <input
+              value={form.reporterPhone}
+              onChange={(e) =>
+                setForm({ ...form, reporterPhone: e.target.value })
+              }
+              className="w-full px-3 py-2 bg-gray-950 border border-gray-800 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="flex gap-2 pt-2">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isSubmitting}
+          className="flex-1 px-3 py-2.5 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-sm hover:border-blue-400 hover:text-blue-400 transition-colors disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="flex-1 px-3 py-2.5 bg-blue-400 text-black rounded-lg font-semibold text-sm hover:bg-blue-300 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
+        >
+          {isSubmitting ? (
+            <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <>
+              <SaveIcon className="w-4 h-4" />
+              <span>
+                {mode === "edit" ? "Save Changes" : "Create Incident"}
+              </span>
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+};
+
+/* ============================================================
+   INCIDENT DELETE CONFIRMATION (DELETE /:id)
+   ============================================================ */
+const IncidentDeleteContent: React.FC<{
+  incident: Incident;
+  onClose: () => void;
+  onRefresh: () => void;
+}> = ({ incident, onClose, onRefresh }) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  const handleDelete = async () => {
+    setIsSubmitting(true);
+    setSubmitError("");
+    try {
+      await api.delete(`/api/risk-reports/${incident._id}`);
+      onRefresh();
+      onClose();
+    } catch (err: any) {
+      setSubmitError(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          err?.message ||
+          "Failed to delete incident."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {submitError && (
+        <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-xs">
+          {submitError}
+        </div>
+      )}
+      <div className="text-center py-2">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-3">
+          <WarningIcon className="w-7 h-7 text-red-400" />
+        </div>
+        <h3 className="text-white font-bold text-base mb-1">
+          Delete this incident?
+        </h3>
+        <p className="text-gray-400 text-xs">
+          This action cannot be undone. The incident and its replies will be
+          permanently removed.
+        </p>
+      </div>
+      <div className="p-3 bg-gray-950 border border-gray-800 rounded-lg">
+        <p className="text-gray-500 text-[10px] uppercase font-semibold mb-1">
+          Reference
+        </p>
+        <p className="text-blue-400 font-mono text-xs">
+          {incident.reference}
+        </p>
+        <p className="text-white text-sm mt-1 truncate">{incident.title}</p>
+      </div>
+      <div className="flex gap-2">
+        <button
+          onClick={onClose}
+          disabled={isSubmitting}
+          className="flex-1 px-3 py-2.5 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-sm hover:border-blue-400 hover:text-blue-400 transition-colors disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleDelete}
+          disabled={isSubmitting}
+          className="flex-1 px-3 py-2.5 bg-red-500 text-white rounded-lg font-semibold text-sm hover:bg-red-400 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
+        >
+          {isSubmitting ? (
+            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <>
+              <DeleteIcon className="w-4 h-4" />
+              <span>Delete</span>
+            </>
+          )}
+        </button>
       </div>
     </div>
   );
@@ -1398,14 +2028,14 @@ const AssignmentDetailContent: React.FC<{ assignment: Assignment }> = ({
         </span>
         <span
           className={`px-2 py-0.5 rounded text-[9px] xs:text-[10px] sm:text-xs font-semibold border ${getPriorityColor(
-            assignment.priority,
+            assignment.priority
           )}`}
         >
           {assignment.priority}
         </span>
         <span
           className={`px-2 py-0.5 rounded text-[9px] xs:text-[10px] sm:text-xs font-semibold border ${getStatusColor(
-            assignment.status,
+            assignment.status
           )}`}
         >
           {assignment.status}
@@ -1413,10 +2043,16 @@ const AssignmentDetailContent: React.FC<{ assignment: Assignment }> = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <DetailRow label="Incident Reference" value={assignment.incidentRef} />
+        <DetailRow
+          label="Incident Reference"
+          value={assignment.incidentRef}
+        />
         <DetailRow label="Incident Title" value={assignment.incidentTitle} />
         <DetailRow label="Responder / Team" value={assignment.responder} />
-        <DetailRow label="Assigned At" value={assignment.assignedAt} />
+        <DetailRow
+          label="Assigned At"
+          value={dateStr(assignment.assignedAt || assignment.createdAt)}
+        />
       </div>
 
       <div className="p-2 bg-blue-950/20 border border-blue-900/30 rounded-lg">
@@ -1447,7 +2083,7 @@ const DetailRow: React.FC<{ label: string; value: string }> = ({
 );
 
 /* ============================================================
-   PUBLIC EXPORT — wraps inner Dashboard in the boundary
+   PUBLIC EXPORT — wraps inner Dashboard in boundary
    ============================================================ */
 export const Dashboard: React.FC = () => (
   <DashboardErrorBoundary>
