@@ -797,8 +797,6 @@ const API_BASE_URL =
   (import.meta as any)?.env?.VITE_API_URL || "https://mongodb.g.hubfly.app";
 
 const TOKEN_KEY = "nercs2_token";
-const USER_KEY = "nercs2_user";
-const USER_KEY_ALT = "user_data";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -820,25 +818,6 @@ function extractErr(e: unknown, fallback: string): string {
   return data.message || data.error || fallback;
 }
 
-interface AuthUser {
-  name?: string;
-  fullName?: string;
-  email?: string;
-}
-function getCurrentUser(): AuthUser | null {
-  try {
-    const raw =
-      localStorage.getItem(USER_KEY) || localStorage.getItem(USER_KEY_ALT);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-function getUserName(u: AuthUser | null): string {
-  if (!u) return "";
-  return u.name || u.fullName || "";
-}
 
 /* ============================================================
    INLINE ERROR BOUNDARY
@@ -1238,7 +1217,6 @@ const EmergencyMapManagementInner: React.FC = () => {
 
     try {
       const team = teams.find((t) => t.id === dispatchForm.teamId);
-      const u = getCurrentUser();
 
       const payload: any = {
         status: "Assigned",
