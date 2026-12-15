@@ -870,10 +870,6 @@ function getCurrentUser(): AuthUser | null {
     return null;
   }
 }
-function getUserName(u: AuthUser | null): string {
-  if (!u) return "";
-  return u.name || u.fullName || "";
-}
 
 /* ============================================================
    INLINE ERROR BOUNDARY
