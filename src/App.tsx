@@ -3618,6 +3618,7 @@ import { UserReportedManagement } from "./components/dashboards/admin/components
 import { MeManagement } from "./components/dashboards/admin/components/users/components/users/MeManagement";
 import { UserContactManagement } from "./components/dashboards/admin/components/users/components/contact/UserContactManagement";
 import { Index } from "./pages/home/Index";
+import { ContactManagement } from "./components/dashboards/admin/components/contacts/ContactManagement";
 
 /* ============================================================
    API CLIENT & COOKIE HELPERS
@@ -4532,6 +4533,16 @@ export default function App() {
                   <RoleGuard user={user} allowedRoles={["Administrator"]}>
                     <PageTransition>
                       <ReportRiskManagement />
+                    </PageTransition>
+                  </RoleGuard>
+                }
+              />
+                            <Route
+                path="/admin/contacts"
+                element={
+                  <RoleGuard user={user} allowedRoles={["Administrator"]}>
+                    <PageTransition>
+                      <ContactManagement />
                     </PageTransition>
                   </RoleGuard>
                 }

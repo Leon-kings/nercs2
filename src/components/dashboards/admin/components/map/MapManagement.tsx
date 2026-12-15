@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
+import axios from "axios";
 import {
   Map as MapIcon,
   LocationOn as LocationIcon,
@@ -29,6 +30,21 @@ import {
   ZoomOut as ZoomOutIcon,
   GpsFixed as GpsFixedIcon,
 } from "@mui/icons-material";
+
+/* ============================================================
+   API CLIENT
+   ============================================================ */
+const api = axios.create({
+  baseURL: "https://mongodb.g.hubfly.app",
+  headers: { "Content-Type": "application/json" },
+});
+
+api.interceptors.request.use((config) => {
+  const token =
+    localStorage.getItem("token") || localStorage.getItem("nercs2_token");
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
 /* ============================================================
    INLINE ERROR BOUNDARY
@@ -121,161 +137,57 @@ interface MapIncident {
 type ModalType = "detail" | null;
 
 /* ============================================================
-   DEMO DATA — with real Kigali coordinates
+   NORMALIZATION (API → UI)
    ============================================================ */
-const DEMO_INCIDENTS: MapIncident[] = [
-  {
-    id: "i1",
-    reference: "NER-2024-001",
-    title: "Road accident near Kimironko market",
-    category: "Road Accident",
-    priority: "Critical",
-    status: "In Progress",
-    description:
-      "Two-vehicle collision at the main entrance. One person reported injured. Traffic backed up for 200m. Responders on scene.",
-    location: "Kimironko, Gasabo",
-    latitude: -1.9441,
-    longitude: 30.1039,
-    reporter: "Aline Uwase",
-    reporterPhone: "0788123456",
-    responder: "Team Alpha",
-    responderPhone: "0788999001",
-    submittedAt: "2024-06-01 09:12",
-    updatedAt: "2024-06-01 09:40",
-    assignedTeam: "Team Alpha",
-  },
-  {
-    id: "i2",
-    reference: "NER-2024-002",
-    title: "Flooded drainage on KG 11 Ave",
-    category: "Flooding",
-    priority: "High",
-    status: "Assigned",
-    description:
-      "Heavy rain overflowed the drainage. Road partially blocked. Nearby homes at risk if water continues rising.",
-    location: "Remera, Gasabo",
-    latitude: -1.9512,
-    longitude: 30.1095,
-    reporter: "Eric Mugisha",
-    reporterPhone: "0788234567",
-    responder: "Team Bravo",
-    responderPhone: "0788999002",
-    submittedAt: "2024-06-01 08:05",
-    updatedAt: "2024-06-01 08:55",
-    assignedTeam: "Team Bravo",
-  },
-  {
-    id: "i3",
-    reference: "NER-2024-003",
-    title: "Broken street light on KG 11 Ave",
-    category: "Infrastructure",
-    priority: "Medium",
-    status: "Under Review",
-    description:
-      "Street light out for 3 days. Area is dark at night — safety concern for pedestrians. Awaiting city works.",
-    location: "Kacyiru, Gasabo",
-    latitude: -1.9392,
-    longitude: 30.0908,
-    reporter: "Diane Keza",
-    reporterPhone: "0788345678",
-    submittedAt: "2024-06-01 07:30",
-    updatedAt: "2024-06-01 07:45",
-  },
-  {
-    id: "i4",
-    reference: "NER-2024-004",
-    title: "Suspicious activity near school",
-    category: "Security",
-    priority: "High",
-    status: "Verified",
-    description:
-      "Reported suspicious activity near school entrance. Coordinator confirmed with local security. Police notified.",
-    location: "Nyarutarama, Gasabo",
-    latitude: -1.9333,
-    longitude: 30.0977,
-    reporter: "Jean Paul N.",
-    reporterPhone: "0788456789",
-    submittedAt: "2024-05-31 18:20",
-    updatedAt: "2024-05-31 19:00",
-  },
-  {
-    id: "i5",
-    reference: "NER-2024-005",
-    title: "Minor fire contained in kitchen",
-    category: "Fire",
-    priority: "Critical",
-    status: "Resolved",
-    description:
-      "Small kitchen fire. Residents evacuated. Fire team contained it within 10 minutes. No injuries reported.",
-    location: "Kibagabaga, Gasabo",
-    latitude: -1.9367,
-    longitude: 30.1071,
-    reporter: "Claudine N.",
-    reporterPhone: "0788567890",
-    responder: "Team Charlie",
-    responderPhone: "0788999003",
-    submittedAt: "2024-05-31 14:10",
-    updatedAt: "2024-05-31 15:30",
-    assignedTeam: "Team Charlie",
-  },
-  {
-    id: "i6",
-    reference: "NER-2024-006",
-    title: "Pothole causing vehicle damage",
-    category: "Infrastructure",
-    priority: "Low",
-    status: "Submitted",
-    description:
-      "Large pothole on main road. Two vehicles damaged this week. Needs urgent patching before it gets worse.",
-    location: "Kicukiro, Kicukiro",
-    latitude: -1.9742,
-    longitude: 30.1045,
-    reporter: "Patrick Habimana",
-    reporterPhone: "0788678901",
-    submittedAt: "2024-05-28 15:20",
-    updatedAt: "2024-05-28 15:20",
-  },
-  {
-    id: "i7",
-    reference: "NER-2024-007",
-    title: "Stray dog near school entrance",
-    category: "Security",
-    priority: "Low",
-    status: "Resolved",
-    description:
-      "Stray dog near school. Animal control responded and removed it. Resolved safely.",
-    location: "Gikondo, Kicukiro",
-    latitude: -1.9665,
-    longitude: 30.0789,
-    reporter: "Sandrine Iradukunda",
-    reporterPhone: "0788789012",
-    responder: "Team Delta",
-    responderPhone: "0788999004",
-    submittedAt: "2024-05-28 10:15",
-    updatedAt: "2024-05-29 14:30",
-    assignedTeam: "Team Delta",
-  },
-  {
-    id: "i8",
-    reference: "NER-2024-008",
-    title: "Gas leak smell near market",
-    category: "Hazard",
-    priority: "Critical",
-    status: "Closed",
-    description:
-      "Strong gas smell near market. Area evacuated. Gas company inspected and repaired the line. Closed.",
-    location: "Nyamirambo, Nyarugenge",
-    latitude: -1.9536,
-    longitude: 30.0596,
-    reporter: "Emmanuel Nkusi",
-    reporterPhone: "0788890123",
-    responder: "Team Alpha",
-    responderPhone: "0788999001",
-    submittedAt: "2024-05-20 19:00",
-    updatedAt: "2024-05-20 21:30",
-    assignedTeam: "Team Alpha",
-  },
-];
+const asArray = <T,>(raw: unknown): T[] => {
+  if (Array.isArray(raw)) return raw as T[];
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    for (const key of ["data", "reports", "incidents", "items", "results", "records"]) {
+      if (Array.isArray(obj[key])) return obj[key] as T[];
+    }
+  }
+  return [];
+};
+
+const formatDate = (iso?: string): string => {
+  if (!iso) return "—";
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch {
+    return iso;
+  }
+};
+
+const normalizeIncident = (raw: any): MapIncident | null => {
+  // Skip entries with invalid coordinates — the map requires them
+  const lat = Number(raw?.latitude);
+  const lng = Number(raw?.longitude);
+  if (!isFinite(lat) || !isFinite(lng)) return null;
+
+  return {
+    id: raw._id || raw.id || raw.reference || String(Math.random()),
+    reference: raw.reference || "—",
+    title: raw.title || "Untitled incident",
+    category: raw.category || "Other",
+    priority: (raw.priority as IncidentPriority) || "Medium",
+    status: (raw.status as IncidentStatus) || "Submitted",
+    description: raw.description || "",
+    location: raw.location || "—",
+    latitude: lat,
+    longitude: lng,
+    reporter: raw.reporter || raw.reporterName || "—",
+    reporterPhone: raw.reporterPhone || "—",
+    responder: raw.responder || raw.assignedTo || undefined,
+    responderPhone: raw.responderPhone || undefined,
+    submittedAt: raw.submittedAt || raw.createdAt || "",
+    updatedAt: raw.updatedAt || raw.createdAt || "",
+    assignedTeam: raw.assignedTeam || raw.responder || undefined,
+  };
+};
 
 /* ============================================================
    HELPERS
@@ -332,8 +244,10 @@ const getStatusColor = (status: string) => {
 };
 
 const formatCoord = (val: number, isLat: boolean): string => {
-  const dir = isLat ? (val >= 0 ? "N" : "S") : val >= 0 ? "E" : "W";
-  return `${Math.abs(val).toFixed(6)}° ${dir}`;
+  const num = Number(val);
+  if (!isFinite(num)) return "—";
+  const dir = isLat ? (num >= 0 ? "N" : "S") : num >= 0 ? "E" : "W";
+  return `${Math.abs(num).toFixed(6)}° ${dir}`;
 };
 
 const buildGoogleMapsLink = (lat: number, lng: number) =>
@@ -413,7 +327,6 @@ const useLeaflet = (): { modules: LeafletModules | null; error: boolean } => {
           import("react-leaflet"),
           import("leaflet"),
         ]);
-        // Load Leaflet CSS
         if (
           typeof document !== "undefined" &&
           !document.getElementById("leaflet-css")
@@ -448,9 +361,6 @@ const useLeaflet = (): { modules: LeafletModules | null; error: boolean } => {
   return { modules, error };
 };
 
-/* ============================================================
-   CONTROLLER — handles fly-to when selection changes
-   ============================================================ */
 const MapFlyTo: React.FC<{
   useMap: any;
   target: { lat: number; lng: number; zoom?: number } | null;
@@ -473,6 +383,7 @@ const MapManagementInner: React.FC = () => {
 
   const [incidents, setIncidents] = useState<MapIncident[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
@@ -493,17 +404,35 @@ const MapManagementInner: React.FC = () => {
 
   const [showBackToTop, setShowBackToTop] = useState(false);
 
-  // Map ref for zoom controls
   const mapRef = useRef<any>(null);
 
-  /* -------- Load data -------- */
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIncidents(DEMO_INCIDENTS);
+  /* -------- Fetch incidents from API -------- */
+  const fetchIncidents = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const res = await api.get("/api/risk-reports");
+      const raw = asArray<any>(res?.data);
+      const normalized = raw
+        .map(normalizeIncident)
+        .filter((i): i is MapIncident => i !== null);
+      setIncidents(normalized);
+    } catch (err: any) {
+      console.error("Fetch incidents failed:", err);
+      setLoadError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to load incidents."
+      );
+      setIncidents([]);
+    } finally {
       setIsLoading(false);
-    }, 500);
-    return () => clearTimeout(timer);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchIncidents();
+  }, [fetchIncidents]);
 
   /* -------- Scroll listener -------- */
   useEffect(() => {
@@ -538,10 +467,10 @@ const MapManagementInner: React.FC = () => {
       total: safe.length,
       critical: safe.filter((i) => i.priority === "Critical").length,
       active: safe.filter(
-        (i) => !["Resolved", "Closed"].includes(i.status),
+        (i) => !["Resolved", "Closed"].includes(i.status)
       ).length,
       resolved: safe.filter((i) =>
-        ["Resolved", "Closed"].includes(i.status),
+        ["Resolved", "Closed"].includes(i.status)
       ).length,
     };
   }, [incidents]);
@@ -578,7 +507,6 @@ const MapManagementInner: React.FC = () => {
     if (mapRef.current) {
       try {
         const map = mapRef.current;
-        // Access the underlying Leaflet map instance
         const leafletMap = map.getMap?.() ?? map;
         if (leafletMap?.fitBounds) {
           const safe = Array.isArray(filteredIncidents)
@@ -613,7 +541,12 @@ const MapManagementInner: React.FC = () => {
      ============================================================ */
   const renderMap = () => {
     if (leafletError) {
-      return <MapFallback incidents={filteredIncidents} onSelect={handleSelectIncident} />;
+      return (
+        <MapFallback
+          incidents={filteredIncidents}
+          onSelect={handleSelectIncident}
+        />
+      );
     }
     if (!modules) {
       return (
@@ -629,7 +562,6 @@ const MapManagementInner: React.FC = () => {
     const { MapContainer, TileLayer, Marker, Popup, Circle, useMap, L } =
       modules;
 
-    // Build a colored SVG pin per priority
     const buildIcon = (color: string) =>
       L.divIcon({
         className: "",
@@ -666,7 +598,6 @@ const MapManagementInner: React.FC = () => {
 
         {filteredIncidents.map((incident) => (
           <React.Fragment key={incident.id}>
-            {/* Pulse circle for critical */}
             {incident.priority === "Critical" && (
               <Circle
                 center={[incident.latitude, incident.longitude]}
@@ -709,18 +640,18 @@ const MapManagementInner: React.FC = () => {
                     {incident.title}
                   </div>
                   <div
-                    style={{
-                      fontSize: 11,
-                      color: "#555",
-                      marginBottom: 2,
-                    }}
+                    style={{ fontSize: 11, color: "#555", marginBottom: 2 }}
                   >
                     <strong>Priority:</strong> {incident.priority}
                   </div>
-                  <div style={{ fontSize: 11, color: "#555", marginBottom: 2 }}>
+                  <div
+                    style={{ fontSize: 11, color: "#555", marginBottom: 2 }}
+                  >
                     <strong>Status:</strong> {incident.status}
                   </div>
-                  <div style={{ fontSize: 11, color: "#555", marginBottom: 6 }}>
+                  <div
+                    style={{ fontSize: 11, color: "#555", marginBottom: 6 }}
+                  >
                     <strong>Location:</strong> {incident.location}
                   </div>
                   <div
@@ -809,17 +740,16 @@ const MapManagementInner: React.FC = () => {
               className="flex items-center space-x-1.5 xs:space-x-2"
             >
               <button
-                onClick={() => {
-                  setIsLoading(true);
-                  setTimeout(() => {
-                    setIncidents(DEMO_INCIDENTS);
-                    setIsLoading(false);
-                  }, 400);
-                }}
-                className="flex items-center justify-center space-x-1 px-2 xs:px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg hover:border-blue-400 hover:text-blue-400 transition-colors text-[10px] xs:text-xs sm:text-sm"
+                onClick={fetchIncidents}
+                disabled={isLoading}
+                className="flex items-center justify-center space-x-1 px-2 xs:px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg hover:border-blue-400 hover:text-blue-400 transition-colors text-[10px] xs:text-xs sm:text-sm disabled:opacity-50"
               >
-                <RefreshIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="hidden xs:inline">Refresh</span>
+                <RefreshIcon
+                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLoading ? "animate-spin" : ""}`}
+                />
+                <span className="hidden xs:inline">
+                  {isLoading ? "Loading…" : "Refresh"}
+                </span>
               </button>
               <button
                 onClick={handleFitAll}
@@ -831,6 +761,19 @@ const MapManagementInner: React.FC = () => {
             </motion.div>
           </div>
         </motion.div>
+
+        {/* ---------- LOAD ERROR ---------- */}
+        {loadError && !isLoading && (
+          <div className="mb-3 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm flex items-center justify-between">
+            <span>{loadError}</span>
+            <button
+              onClick={fetchIncidents}
+              className="text-red-300 hover:text-white text-xs underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* ---------- STAT STRIP ---------- */}
         <motion.div
@@ -879,7 +822,6 @@ const MapManagementInner: React.FC = () => {
             className="lg:col-span-2 relative bg-gray-900/50 border border-gray-800 rounded-xl overflow-hidden"
             style={{ minHeight: "400px", height: "60vh" }}
           >
-            {/* Map fills this container */}
             <div className="absolute inset-0">{renderMap()}</div>
 
             {/* Overlay controls */}
@@ -960,14 +902,14 @@ const MapManagementInner: React.FC = () => {
                   <div className="flex items-center flex-wrap gap-1 mb-1.5">
                     <span
                       className={`px-1.5 py-0.5 rounded text-[8px] xs:text-[9px] font-semibold border ${getPriorityColor(
-                        selectedIncident.priority,
+                        selectedIncident.priority
                       )}`}
                     >
                       {selectedIncident.priority}
                     </span>
                     <span
                       className={`px-1.5 py-0.5 rounded text-[8px] xs:text-[9px] font-semibold border ${getStatusColor(
-                        selectedIncident.status,
+                        selectedIncident.status
                       )}`}
                     >
                       {selectedIncident.status}
@@ -990,7 +932,7 @@ const MapManagementInner: React.FC = () => {
                     <a
                       href={buildGoogleMapsLink(
                         selectedIncident.latitude,
-                        selectedIncident.longitude,
+                        selectedIncident.longitude
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1136,7 +1078,9 @@ const MapManagementInner: React.FC = () => {
           <div className="flex items-start space-x-2">
             <InfoIcon className="w-4 h-4 xs:w-5 xs:h-5 text-blue-400 shrink-0 mt-0.5" />
             <p className="text-gray-400 text-[10px] xs:text-xs sm:text-sm leading-relaxed">
-              <span className="text-blue-400 font-semibold">For responders:</span>{" "}
+              <span className="text-blue-400 font-semibold">
+                For responders:
+              </span>{" "}
               Tap any pin to view coordinates and full report details. Use the{" "}
               <span className="text-green-400 font-semibold">Go</span> button
               to open turn-by-turn directions in Google Maps. For
@@ -1203,14 +1147,14 @@ const MapManagementInner: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
                       className={`px-2 py-0.5 rounded text-[9px] xs:text-[10px] sm:text-xs font-semibold border ${getPriorityColor(
-                        selectedIncident.priority,
+                        selectedIncident.priority
                       )}`}
                     >
                       {selectedIncident.priority}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded text-[9px] xs:text-[10px] sm:text-xs font-semibold border ${getStatusColor(
-                        selectedIncident.status,
+                        selectedIncident.status
                       )}`}
                     >
                       {selectedIncident.status}
@@ -1227,7 +1171,7 @@ const MapManagementInner: React.FC = () => {
                       <span>Description</span>
                     </h3>
                     <p className="text-gray-300 text-[10px] xs:text-xs sm:text-sm leading-relaxed p-2 bg-gray-950 border border-gray-800 rounded-lg">
-                      {selectedIncident.description}
+                      {selectedIncident.description || "—"}
                     </p>
                   </div>
 
@@ -1267,7 +1211,7 @@ const MapManagementInner: React.FC = () => {
                             onClick={() =>
                               handleCopy(
                                 `${selectedIncident.latitude.toFixed(6)}, ${selectedIncident.longitude.toFixed(6)}`,
-                                "coords",
+                                "coords"
                               )
                             }
                             className="p-1 text-gray-400 hover:text-blue-400 transition-colors"
@@ -1298,7 +1242,7 @@ const MapManagementInner: React.FC = () => {
                       <a
                         href={buildGoogleMapsLink(
                           selectedIncident.latitude,
-                          selectedIncident.longitude,
+                          selectedIncident.longitude
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -1310,7 +1254,7 @@ const MapManagementInner: React.FC = () => {
                       <a
                         href={buildWazeLink(
                           selectedIncident.latitude,
-                          selectedIncident.longitude,
+                          selectedIncident.longitude
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -1357,21 +1301,21 @@ const MapManagementInner: React.FC = () => {
                       <TimelineRow
                         icon={<ReportProblemIcon className="w-3 h-3" />}
                         label="Reported"
-                        time={selectedIncident.submittedAt}
+                        time={formatDate(selectedIncident.submittedAt)}
                         color="text-blue-400"
                       />
                       {selectedIncident.assignedTeam && (
                         <TimelineRow
                           icon={<ResponderIcon className="w-3 h-3" />}
                           label={`Assigned to ${selectedIncident.assignedTeam}`}
-                          time={selectedIncident.updatedAt}
+                          time={formatDate(selectedIncident.updatedAt)}
                           color="text-purple-400"
                         />
                       )}
                       <TimelineRow
                         icon={<AccessTimeIcon className="w-3 h-3" />}
                         label={`Last update · ${selectedIncident.status}`}
-                        time={selectedIncident.updatedAt}
+                        time={formatDate(selectedIncident.updatedAt)}
                         color="text-gray-400"
                       />
                     </div>
@@ -1404,7 +1348,7 @@ const MapManagementInner: React.FC = () => {
                   <a
                     href={buildGoogleMapsLink(
                       selectedIncident.latitude,
-                      selectedIncident.longitude,
+                      selectedIncident.longitude
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -1538,7 +1482,7 @@ const TimelineRow: React.FC<{
 );
 
 /* ============================================================
-   FALLBACK MAP (no leaflet) — simple grid preview
+   FALLBACK MAP (no leaflet) — simple list preview
    ============================================================ */
 const MapFallback: React.FC<{
   incidents: MapIncident[];
