@@ -3619,6 +3619,11 @@ import { MeManagement } from "./components/dashboards/admin/components/users/com
 import { UserContactManagement } from "./components/dashboards/admin/components/users/components/contact/UserContactManagement";
 import { Index } from "./pages/home/Index";
 import { ContactManagement } from "./components/dashboards/admin/components/contacts/ContactManagement";
+import { EmergencyDashboard } from "./components/dashboards/emergence/EmergenceDashboard";
+import { EmergencyMapManagement } from "./components/dashboards/emergence/components/map/EmergenceMapManagement";
+import { EmergencyReportedManagement } from "./components/dashboards/emergence/components/reported/EmergenceReportedManagement";
+import { SupportTeamDashboard } from "./components/dashboards/support/SupportTeamDashboard";
+import { SupportTeamMapManagement } from "./components/dashboards/support/components/map/SupportTeamMapManagement";
 
 /* ============================================================
    API CLIENT & COOKIE HELPERS
@@ -4605,6 +4610,62 @@ export default function App() {
                   <RoleGuard user={user} allowedRoles={["Resident"]}>
                     <PageTransition>
                       <UserReportedManagement />
+                    </PageTransition>
+                  </RoleGuard>
+                }
+              />
+
+                            <Route
+                path="/emergence/dashboard"
+                element={
+                  <RoleGuard user={user} allowedRoles={["EmergencyCoordinator"]}>
+                    <PageTransition>
+                      <EmergencyDashboard />
+                    </PageTransition>
+                  </RoleGuard>
+                }
+              />
+
+                                          <Route
+                path="/emergence/map"
+                element={
+                  <RoleGuard user={user} allowedRoles={["EmergencyCoordinator"]}>
+                    <PageTransition>
+                      <EmergencyMapManagement />
+                    </PageTransition>
+                  </RoleGuard>
+                }
+              />
+
+                                                        <Route
+                path="/emergence/reports"
+                element={
+                  <RoleGuard user={user} allowedRoles={["EmergencyCoordinator"]}>
+                    <PageTransition>
+                      <EmergencyReportedManagement />
+                    </PageTransition>
+                  </RoleGuard>
+                }
+              />
+
+
+                                                                      <Route
+                path="/responder/dashboard"
+                element={
+                  <RoleGuard user={user} allowedRoles={["Responder"]}>
+                    <PageTransition>
+                      <SupportTeamDashboard />
+                    </PageTransition>
+                  </RoleGuard>
+                }
+              />
+
+                                                                                    <Route
+                path="/responder/map"
+                element={
+                  <RoleGuard user={user} allowedRoles={["Responder"]}>
+                    <PageTransition>
+                      <SupportTeamMapManagement />
                     </PageTransition>
                   </RoleGuard>
                 }

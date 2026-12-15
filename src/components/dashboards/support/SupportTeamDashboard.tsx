@@ -1,8 +1,10 @@
 // src/components/dashboards/responder/SupportTeamDashboard.tsx
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
+import axios, { AxiosError } from "axios";
+import type { InternalAxiosRequestConfig } from "axios";
 import {
   SupportAgent as ResponderIcon,
   Assignment as AssignmentIcon,
@@ -11,7 +13,6 @@ import {
   Close as CloseIcon,
   LocationOn as LocationIcon,
   AccessTime as AccessTimeIcon,
-
   Refresh as RefreshIcon,
   Navigation as NavigationIcon,
   Phone as PhoneIcon,
@@ -27,6 +28,58 @@ import {
   PlayArrow as StartIcon,
   DoneAll as DoneAllIcon,
 } from "@mui/icons-material";
+
+/* ============================================================
+   API CLIENT
+   ============================================================ */
+const API_BASE_URL =
+  (import.meta as any)?.env?.VITE_API_URL || "https://mongodb.g.hubfly.app";
+
+const TOKEN_KEY = "nercs2_token";
+const USER_KEY = "nercs2_user";
+const USER_KEY_ALT = "user_data";
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: { "Content-Type": "application/json" },
+  timeout: 20000,
+});
+
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = localStorage.getItem(TOKEN_KEY) || localStorage.getItem("token");
+  if (token && config.headers) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+function extractErr(e: unknown, fallback: string): string {
+  const err = e as AxiosError<any>;
+  const data = err?.response?.data;
+  if (!data) return err?.message || fallback;
+  if (typeof data === "string") return data;
+  return data.message || data.error || fallback;
+}
+
+interface AuthUser {
+  name?: string;
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  role?: string;
+}
+function getCurrentUser(): AuthUser | null {
+  try {
+    const raw =
+      localStorage.getItem(USER_KEY) || localStorage.getItem(USER_KEY_ALT);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+function getUserName(u: AuthUser | null): string {
+  if (!u) return "";
+  return u.name || u.fullName || "";
+}
 
 /* ============================================================
    INLINE ERROR BOUNDARY
@@ -72,11 +125,18 @@ class ResponderErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBo
    TYPES
    ============================================================ */
 type RiskPriority = "Critical" | "High" | "Medium" | "Low";
-type RiskStatus = "Submitted" | "Under Review" | "Verified" | "Assigned" | "In Progress" | "Resolved" | "Closed";
-type TeamStatus = "Available" | "Busy" | "Offline";
+type RiskStatus =
+  | "Submitted"
+  | "Under Review"
+  | "Verified"
+  | "Assigned"
+  | "In Progress"
+  | "Resolved"
+  | "Closed";
 
 interface RiskReport {
   id: string;
+  _id: string;
   reference: string;
   title: string;
   category: string;
@@ -88,7 +148,9 @@ interface RiskReport {
   longitude: number;
   reporter: string;
   reporterPhone: string;
+  reporterEmail?: string;
   submittedAt: string;
+  updatedAt?: string;
   assignedTeam?: string;
   assignedTeamPhone?: string;
 }
@@ -98,7 +160,69 @@ type ModalType = "detail" | null;
 /* ============================================================
    CONSTANTS & HELPERS
    ============================================================ */
-const STORAGE_KEY = "nercs2_risk_reports";
+const asArray = <T,>(raw: unknown): T[] => {
+  if (Array.isArray(raw)) return raw as T[];
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    for (const key of ["data", "reports", "incidents", "items", "results", "records"]) {
+      if (Array.isArray(obj[key])) return obj[key] as T[];
+    }
+  }
+  return [];
+};
+
+const normalizeReport = (raw: any): RiskReport | null => {
+  const lat = Number(raw?.latitude);
+  const lng = Number(raw?.longitude);
+  if (!isFinite(lat) || !isFinite(lng)) return null;
+  return {
+    id: raw._id || raw.id || raw.reference || String(Math.random()),
+    _id: raw._id || raw.id || String(Math.random()),
+    reference: raw.reference || "—",
+    title: raw.title || "Untitled incident",
+    category: raw.category || "Other",
+    priority: (raw.priority as RiskPriority) || "Medium",
+    status: (raw.status as RiskStatus) || "Submitted",
+    description: raw.description || "",
+    location: raw.location || "—",
+    latitude: lat,
+    longitude: lng,
+    reporter: raw.reporter || raw.reporterName || "—",
+    reporterPhone: raw.reporterPhone || "—",
+    reporterEmail: raw.reporterEmail || "",
+    submittedAt: raw.submittedAt || raw.createdAt || "",
+    updatedAt: raw.updatedAt || raw.createdAt || "",
+    assignedTeam: raw.assignedTeam || raw.responder || undefined,
+    assignedTeamPhone: raw.assignedTeamPhone || raw.responderPhone || undefined,
+  };
+};
+
+const formatWhen = (iso?: string): string => {
+  if (!iso) return "—";
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch {
+    return iso;
+  }
+};
+
+const isToday = (iso?: string): boolean => {
+  if (!iso) return false;
+  try {
+    const d = new Date(iso);
+    const now = new Date();
+    return (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    );
+  } catch {
+    return false;
+  }
+};
 
 const getPriorityColor = (priority: string) => {
   switch (priority) {
@@ -112,9 +236,13 @@ const getPriorityColor = (priority: string) => {
 
 const getStatusColor = (status: string) => {
   switch (status) {
+    case "Submitted": return "text-yellow-400 bg-yellow-500/20 border-yellow-500/30";
+    case "Under Review": return "text-blue-400 bg-blue-500/20 border-blue-500/30";
+    case "Verified": return "text-green-400 bg-green-500/20 border-green-500/30";
     case "Assigned": return "text-purple-400 bg-purple-500/20 border-purple-500/30";
     case "In Progress": return "text-blue-400 bg-blue-500/20 border-blue-500/30";
     case "Resolved": return "text-green-400 bg-green-500/20 border-green-500/30";
+    case "Closed": return "text-gray-400 bg-gray-500/20 border-gray-500/30";
     default: return "text-gray-400 bg-gray-500/20 border-gray-500/30";
   }
 };
@@ -126,12 +254,6 @@ const getCategoryIcon = (category: string) => {
     case "Security": return <SecurityIcon className="w-4 h-4" />;
     default: return <VehicleIcon className="w-4 h-4" />;
   }
-};
-
-const nowStamp = (): string => {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
 /* ============================================================
@@ -147,53 +269,67 @@ const backdropVariants = { hidden: { opacity: 0 }, visible: { opacity: 1 }, exit
    ============================================================ */
 const SupportTeamDashboardInner: React.FC = () => {
   const [reports, setReports] = useState<RiskReport[]>([]);
+  const [completedTodayCount, setCompletedTodayCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
-  
-  // Team Status State
-  const [teamStatus, setTeamStatus] = useState<TeamStatus>("Available");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
 
   const [selectedReport, setSelectedReport] = useState<RiskReport | null>(null);
   const [modalType, setModalType] = useState<ModalType>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
 
-  // Hardcoded team name for demo purposes (matches the Dispatch board)
-  const MY_TEAM_NAME = "Team Alpha (Medical)";
-
-  /* -------- Load Data -------- */
-  const loadData = () => {
+  /* -------- Fetch from GET /api/risk-reports -------- */
+  const loadData = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
-      const storedUser = localStorage.getItem("nercs2_user");
-      if (storedUser) setUser(JSON.parse(storedUser));
+      const u = getCurrentUser();
+      setUser(u);
 
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        // Filter: Only show reports assigned to MY team, and not Closed
-        const myAssignments = (Array.isArray(parsed) ? parsed : []).filter(
-          (r: RiskReport) => r.assignedTeam === MY_TEAM_NAME && !["Resolved", "Closed"].includes(r.status)
-        ).sort((a: RiskReport, b: RiskReport) => {
-          const pOrder = { "Critical": 0, "High": 1, "Medium": 2, "Low": 3 };
-          if (pOrder[a.priority] !== pOrder[b.priority]) return pOrder[a.priority] - pOrder[b.priority];
+      const { data } = await api.get("/api/risk-reports");
+      const raw = asArray<any>(data);
+      const normalized = raw
+        .map(normalizeReport)
+        .filter((r): r is RiskReport => r !== null);
+
+      // Show every open incident anyone can help with:
+      // exclude Resolved/Closed from the active list.
+      const open = normalized
+        .filter((r) => !["Resolved", "Closed"].includes(r.status))
+        .sort((a, b) => {
+          const pOrder = { Critical: 0, High: 1, Medium: 2, Low: 3 } as Record<string, number>;
+          if (pOrder[a.priority] !== pOrder[b.priority])
+            return pOrder[a.priority] - pOrder[b.priority];
           return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime();
         });
-        setReports(myAssignments);
-      }
+
+      // "Completed Today" — any report that ended up Resolved today
+      const resolvedToday = normalized.filter(
+        (r) =>
+          r.status === "Resolved" &&
+          isToday(r.updatedAt || r.submittedAt)
+      );
+
+      setReports(open);
+      setCompletedTodayCount(resolvedToday.length);
     } catch (err) {
-      console.error("Failed to load assignments", err);
+      console.error("Failed to load incidents:", err);
+      setLoadError(extractErr(err, "Failed to load incidents"));
+      setReports([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-    // Auto-refresh every 20 seconds
-    const interval = setInterval(loadData, 20000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") loadData();
+    }, 20000);
     return () => clearInterval(interval);
-  }, []);
+  }, [loadData]);
 
   /* -------- Scroll listener -------- */
   useEffect(() => {
@@ -205,75 +341,71 @@ const SupportTeamDashboardInner: React.FC = () => {
   /* -------- Handlers -------- */
   const openDetail = (report: RiskReport) => {
     setSelectedReport(report);
+    setUpdateError(null);
     setModalType("detail");
   };
 
   const closeModal = () => {
     setModalType(null);
     setSelectedReport(null);
+    setUpdateError(null);
   };
 
-  const updateReportStatus = (newStatus: RiskStatus) => {
+  /** PUT /api/risk-reports/:id — update status only */
+  const updateReportStatus = async (newStatus: RiskStatus) => {
     if (!selectedReport) return;
     setIsUpdating(true);
-    
-    setTimeout(() => {
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          const parsed = JSON.parse(stored) as RiskReport[];
-          const updated = parsed.map(r => 
-            r.id === selectedReport.id 
-              ? { ...r, status: newStatus, updatedAt: nowStamp() }
-              : r
-          );
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-          window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
-        }
-        closeModal();
-        loadData(); // Refresh the list
-      } catch (err) {
-        console.error("Failed to update status", err);
-      } finally {
-        setIsUpdating(false);
+    setUpdateError(null);
+    try {
+      const res = await api.put(`/api/risk-reports/${selectedReport._id}`, {
+        status: newStatus,
+      });
+      if (res.data?.success === false) {
+        throw new Error(res.data?.message || "Failed to update status");
       }
-    }, 600);
+      closeModal();
+      await loadData();
+    } catch (err) {
+      console.error("Failed to update status:", err);
+      setUpdateError(extractErr(err, "Failed to update status"));
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
-  const clearAssignment = () => {
+  /** Claim an unassigned report and start response in one shot */
+  const claimAndStart = async () => {
     if (!selectedReport) return;
     setIsUpdating(true);
-    setTimeout(() => {
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          const parsed = JSON.parse(stored) as RiskReport[];
-          const updated = parsed.map(r => 
-            r.id === selectedReport.id 
-              ? { ...r, status: "Resolved" as RiskStatus, updatedAt: nowStamp() } // Or clear assignedTeam
-              : r
-          );
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-          window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
-        }
-        closeModal();
-        loadData();
-      } catch (err) {
-        console.error("Failed to complete assignment", err);
-      } finally {
-        setIsUpdating(false);
+    setUpdateError(null);
+    try {
+      const u = getCurrentUser();
+      const res = await api.put(`/api/risk-reports/${selectedReport._id}`, {
+        status: "In Progress",
+        responder: getUserName(u) || "Responder",
+        responderPhone: u?.phone || "",
+      });
+      if (res.data?.success === false) {
+        throw new Error(res.data?.message || "Failed to claim incident");
       }
-    }, 600);
+      closeModal();
+      await loadData();
+    } catch (err) {
+      console.error("Failed to claim incident:", err);
+      setUpdateError(extractErr(err, "Failed to claim incident"));
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   const stats = useMemo(() => {
     const safe = Array.isArray(reports) ? reports : [];
     return {
       active: safe.length,
-      inProgress: safe.filter(r => r.status === "In Progress").length,
-      completedToday: 3, // Mocked for UI
+      inProgress: safe.filter((r) => r.status === "In Progress").length,
+      completedToday: completedTodayCount,
     };
-  }, [reports]);
+  }, [reports, completedTodayCount]);
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -296,15 +428,8 @@ const SupportTeamDashboardInner: React.FC = () => {
             </div>
             <div>
               <h1 className="text-white font-bold text-2xl sm:text-3xl">Responder <span className="text-blue-400">Dashboard</span></h1>
-              <p className="text-gray-400 text-sm mt-0.5">{MY_TEAM_NAME} · {user?.name || "Responder"}</p>
+              <p className="text-gray-400 text-sm mt-0.5">{getUserName(user) || "Responder"} · ready to help</p>
             </div>
-          </div>
-          
-          {/* Team Status Toggle */}
-          <div className="flex items-center space-x-2 bg-gray-900/80 border border-gray-800 p-1.5 rounded-xl">
-            <button onClick={() => setTeamStatus("Available")} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${teamStatus === "Available" ? "bg-green-500/20 text-green-400" : "text-gray-400 hover:text-white"}`}>Available</button>
-            <button onClick={() => setTeamStatus("Busy")} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${teamStatus === "Busy" ? "bg-orange-500/20 text-orange-400" : "text-gray-400 hover:text-white"}`}>Busy</button>
-            <button onClick={() => setTeamStatus("Offline")} className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${teamStatus === "Offline" ? "bg-red-500/20 text-red-400" : "text-gray-400 hover:text-white"}`}>Offline</button>
           </div>
         </motion.div>
 
@@ -313,7 +438,7 @@ const SupportTeamDashboardInner: React.FC = () => {
           <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-4">
             <div className="w-8 h-8 bg-blue-400/10 border border-blue-400/20 rounded-lg flex items-center justify-center text-blue-400 mb-2"><AssignmentIcon className="w-4 h-4" /></div>
             <div className="text-blue-400 font-bold text-2xl">{stats.active}</div>
-            <div className="text-white font-semibold text-xs mt-1">Active Assignments</div>
+            <div className="text-white font-semibold text-xs mt-1">Active Incidents</div>
           </div>
           <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-4">
             <div className="w-8 h-8 bg-orange-400/10 border border-orange-400/20 rounded-lg flex items-center justify-center text-orange-400 mb-2"><LiveIcon className="w-4 h-4" /></div>
@@ -327,19 +452,43 @@ const SupportTeamDashboardInner: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* ASSIGNMENT LIST */}
+        {/* LOAD ERROR */}
+        {loadError && !isLoading && (
+          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm flex items-center justify-between">
+            <span>{loadError}</span>
+            <button onClick={loadData} className="text-red-300 hover:text-white text-xs underline">Retry</button>
+          </div>
+        )}
+
+        {/* INCIDENT LIST */}
         <motion.div variants={itemVariants} initial="hidden" animate="visible" className="space-y-3">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-white font-bold text-lg flex items-center space-x-2"><AssignmentIcon className="w-5 h-5 text-blue-400" /><span>My Assignments</span></h2>
-            <button onClick={loadData} className="p-1.5 text-gray-400 hover:text-blue-400 bg-gray-900 border border-gray-700 rounded-lg transition-colors"><RefreshIcon className="w-4 h-4" /></button>
+            <h2 className="text-white font-bold text-lg flex items-center space-x-2">
+              <AssignmentIcon className="w-5 h-5 text-blue-400" />
+              <span>Open Incidents</span>
+            </h2>
+            <button onClick={loadData} disabled={isLoading} className="p-1.5 text-gray-400 hover:text-blue-400 bg-gray-900 border border-gray-700 rounded-lg transition-colors disabled:opacity-50">
+              <RefreshIcon className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+            </button>
           </div>
 
-          {isLoading && <div className="text-center py-12 text-gray-500 text-sm"><div className="w-6 h-6 border-2 border-blue-400 border-t-transparent rounded-full animate-spin mx-auto mb-2" />Checking for new assignments...</div>}
-          
+          {isLoading && (
+            <div className="text-center py-12 text-gray-500 text-sm">
+              <div className="w-6 h-6 border-2 border-blue-400 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              Checking for new incidents...
+            </div>
+          )}
+
           {!isLoading && reports.map((report) => (
-            <div key={report.id} className={`bg-gray-900/50 border ${report.priority === "Critical" ? "border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.1)]" : "border-gray-800"} rounded-xl p-4 transition-colors group`}>
+            <div
+              key={report._id}
+              className={`bg-gray-900/50 border ${
+                report.priority === "Critical"
+                  ? "border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.1)]"
+                  : "border-gray-800"
+              } rounded-xl p-4 transition-colors group`}
+            >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center flex-wrap gap-2 mb-1.5">
@@ -351,22 +500,36 @@ const SupportTeamDashboardInner: React.FC = () => {
                     </span>
                   </div>
                   <h3 className="text-white font-semibold text-sm sm:text-base truncate group-hover:text-blue-300 transition-colors">{report.title}</h3>
-                  
+
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 text-gray-400 text-xs">
                     <span className="flex items-center space-x-1"><LocationIcon className="w-3.5 h-3.5 text-blue-400" /><span>{report.location}</span></span>
-                    <span className="flex items-center space-x-1"><AccessTimeIcon className="w-3.5 h-3.5" /><span>{report.submittedAt}</span></span>
+                    <span className="flex items-center space-x-1"><AccessTimeIcon className="w-3.5 h-3.5" /><span>{formatWhen(report.submittedAt)}</span></span>
+                    {report.assignedTeam && (
+                      <span className="flex items-center space-x-1 text-purple-400">
+                        <ResponderIcon className="w-3.5 h-3.5" />
+                        <span>{report.assignedTeam}</span>
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 {/* Actions */}
                 <div className="flex items-center space-x-2 shrink-0 mt-3 sm:mt-0">
-                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${report.latitude},${report.longitude}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-gray-950 border border-gray-700 text-gray-300 rounded-lg hover:border-green-500 hover:text-green-400 transition-colors text-xs font-semibold">
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${report.latitude},${report.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-gray-950 border border-gray-700 text-gray-300 rounded-lg hover:border-green-500 hover:text-green-400 transition-colors text-xs font-semibold"
+                  >
                     <NavigationIcon className="w-4 h-4" />
                     <span>Navigate</span>
                   </a>
-                  <button onClick={() => openDetail(report)} className="flex items-center justify-center space-x-1.5 px-4 py-2 bg-blue-500 text-black rounded-lg hover:bg-blue-400 transition-colors text-xs font-bold shadow-lg shadow-blue-500/20">
+                  <button
+                    onClick={() => openDetail(report)}
+                    className="flex items-center justify-center space-x-1.5 px-4 py-2 bg-blue-500 text-black rounded-lg hover:bg-blue-400 transition-colors text-xs font-bold shadow-lg shadow-blue-500/20"
+                  >
                     <StartIcon className="w-4 h-4" />
-                    <span>Manage</span>
+                    <span>Help</span>
                   </button>
                 </div>
               </div>
@@ -377,8 +540,7 @@ const SupportTeamDashboardInner: React.FC = () => {
             <div className="text-center py-16 bg-gray-900/50 border border-gray-800 rounded-xl">
               <CheckCircleIcon className="w-12 h-12 text-green-500/50 mx-auto mb-3" />
               <p className="text-white font-medium">All clear!</p>
-              <p className="text-gray-500 text-sm mt-1 mb-4">You have no active assignments right now.</p>
-              <p className="text-xs text-blue-400 bg-blue-500/10 inline-block px-3 py-1 rounded-full">Status: {teamStatus}</p>
+              <p className="text-gray-500 text-sm mt-1 mb-4">There are no open incidents right now.</p>
             </div>
           )}
         </motion.div>
@@ -390,8 +552,14 @@ const SupportTeamDashboardInner: React.FC = () => {
           <>
             <motion.div variants={backdropVariants} initial="hidden" animate="visible" exit="exit" className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={closeModal} />
             <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
-              <motion.div variants={modalVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-lg bg-black border border-gray-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
-                
+              <motion.div
+                variants={modalVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="w-full max-w-lg bg-black border border-gray-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-2">
@@ -399,7 +567,7 @@ const SupportTeamDashboardInner: React.FC = () => {
                       <AssignmentIcon className="w-4 h-4 text-white" />
                     </div>
                     <div>
-                      <h2 className="text-blue-400 font-bold text-sm sm:text-base">Manage Assignment</h2>
+                      <h2 className="text-blue-400 font-bold text-sm sm:text-base">Help with Incident</h2>
                       <p className="text-gray-500 text-[10px] sm:text-xs">{selectedReport.reference} · {selectedReport.title}</p>
                     </div>
                   </div>
@@ -408,42 +576,63 @@ const SupportTeamDashboardInner: React.FC = () => {
 
                 {/* Body */}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                  
+                  {updateError && (
+                    <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-xs">{updateError}</div>
+                  )}
+
                   {/* Status Badges */}
                   <div className="flex flex-wrap gap-1.5">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${getPriorityColor(selectedReport.priority)}`}>{selectedReport.priority}</span>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${getStatusColor(selectedReport.status)}`}>{selectedReport.status}</span>
                     <span className="px-2 py-0.5 bg-gray-900 border border-gray-700 rounded text-gray-300 text-[10px] flex items-center space-x-1">
-                       {getCategoryIcon(selectedReport.category)} <span>{selectedReport.category}</span>
+                      {getCategoryIcon(selectedReport.category)} <span>{selectedReport.category}</span>
                     </span>
                   </div>
 
                   {/* Description */}
                   <div>
-                    <h3 className="text-blue-400 font-bold text-[10px] uppercase tracking-wider mb-1 flex items-center space-x-1"><InfoIcon className="w-3.5 h-3.5" /><span>Description</span></h3>
-                    <p className="text-gray-300 text-sm leading-relaxed p-3 bg-gray-950 border border-gray-800 rounded-lg">{selectedReport.description}</p>
+                    <h3 className="text-blue-400 font-bold text-[10px] uppercase tracking-wider mb-1 flex items-center space-x-1">
+                      <InfoIcon className="w-3.5 h-3.5" /><span>Description</span>
+                    </h3>
+                    <p className="text-gray-300 text-sm leading-relaxed p-3 bg-gray-950 border border-gray-800 rounded-lg">
+                      {selectedReport.description || "—"}
+                    </p>
                   </div>
 
                   {/* Reporter Info */}
                   <div>
-                    <h3 className="text-blue-400 font-bold text-[10px] uppercase tracking-wider mb-1 flex items-center space-x-1"><PersonIcon className="w-3.5 h-3.5" /><span>Reporter Info</span></h3>
+                    <h3 className="text-blue-400 font-bold text-[10px] uppercase tracking-wider mb-1 flex items-center space-x-1">
+                      <PersonIcon className="w-3.5 h-3.5" /><span>Reporter Info</span>
+                    </h3>
                     <div className="p-3 bg-gray-950 border border-gray-800 rounded-lg flex items-center justify-between">
                       <div>
                         <p className="text-white text-sm font-semibold">{selectedReport.reporter}</p>
-                        <p className="text-gray-500 text-xs">Reported at {selectedReport.submittedAt}</p>
+                        <p className="text-gray-500 text-xs">Reported at {formatWhen(selectedReport.submittedAt)}</p>
                       </div>
-                      <a href={`tel:${selectedReport.reporterPhone}`} className="flex items-center space-x-1 px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-white hover:border-green-500 hover:text-green-400 transition-colors">
+                      <a
+                        href={`tel:${selectedReport.reporterPhone}`}
+                        className="flex items-center space-x-1 px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-lg text-xs text-white hover:border-green-500 hover:text-green-400 transition-colors"
+                      >
                         <PhoneIcon className="w-3.5 h-3.5" /> <span>Call</span>
                       </a>
                     </div>
                   </div>
 
-                  {/* Location / Navigation */}
+                  {/* Location */}
                   <div className="p-3 bg-gray-950 border border-gray-800 rounded-lg">
-                    <p className="text-blue-400 text-[10px] font-semibold uppercase mb-1 flex items-center space-x-1"><LocationIcon className="w-3 h-3" /><span>Location</span></p>
+                    <p className="text-blue-400 text-[10px] font-semibold uppercase mb-1 flex items-center space-x-1">
+                      <LocationIcon className="w-3 h-3" /><span>Location</span>
+                    </p>
                     <p className="text-white text-sm">{selectedReport.location}</p>
-                    <p className="text-gray-500 text-xs font-mono mt-0.5">{selectedReport.latitude.toFixed(6)}, {selectedReport.longitude.toFixed(6)}</p>
-                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${selectedReport.latitude},${selectedReport.longitude}`} target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center justify-center space-x-1 w-full py-2 bg-green-500/10 border border-green-500/30 text-green-400 rounded-lg text-xs font-semibold hover:bg-green-500/20 transition-colors">
+                    <p className="text-gray-500 text-xs font-mono mt-0.5">
+                      {selectedReport.latitude.toFixed(6)}, {selectedReport.longitude.toFixed(6)}
+                    </p>
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${selectedReport.latitude},${selectedReport.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 flex items-center justify-center space-x-1 w-full py-2 bg-green-500/10 border border-green-500/30 text-green-400 rounded-lg text-xs font-semibold hover:bg-green-500/20 transition-colors"
+                    >
                       <NavigationIcon className="w-3.5 h-3.5" /> <span>Open in Google Maps</span>
                     </a>
                   </div>
@@ -451,29 +640,61 @@ const SupportTeamDashboardInner: React.FC = () => {
                   {/* ACTION BUTTONS */}
                   <div className="pt-2">
                     {selectedReport.status === "Assigned" && (
-                      <button onClick={() => updateReportStatus("In Progress")} disabled={isUpdating} className="w-full py-3 bg-orange-500 text-white rounded-lg font-bold text-sm hover:bg-orange-400 transition-colors flex items-center justify-center space-x-2 shadow-lg shadow-orange-500/20">
+                      <button
+                        onClick={() => updateReportStatus("In Progress")}
+                        disabled={isUpdating}
+                        className="w-full py-3 bg-orange-500 text-white rounded-lg font-bold text-sm hover:bg-orange-400 transition-colors flex items-center justify-center space-x-2 shadow-lg shadow-orange-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
                         {isUpdating ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <LiveIcon className="w-4 h-4" />}
                         <span>{isUpdating ? "Updating..." : "Start Response (In Progress)"}</span>
                       </button>
                     )}
+
                     {selectedReport.status === "In Progress" && (
-                      <button onClick={clearAssignment} disabled={isUpdating} className="w-full py-3 bg-green-500 text-white rounded-lg font-bold text-sm hover:bg-green-400 transition-colors flex items-center justify-center space-x-2 shadow-lg shadow-green-500/20">
+                      <button
+                        onClick={() => updateReportStatus("Resolved")}
+                        disabled={isUpdating}
+                        className="w-full py-3 bg-green-500 text-white rounded-lg font-bold text-sm hover:bg-green-400 transition-colors flex items-center justify-center space-x-2 shadow-lg shadow-green-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
                         {isUpdating ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <DoneAllIcon className="w-4 h-4" />}
                         <span>{isUpdating ? "Completing..." : "Mark as Resolved"}</span>
                       </button>
+                    )}
+
+                    {(selectedReport.status === "Submitted" ||
+                      selectedReport.status === "Under Review" ||
+                      selectedReport.status === "Verified") && (
+                      <button
+                        onClick={claimAndStart}
+                        disabled={isUpdating}
+                        className="w-full py-3 bg-blue-500 text-black rounded-lg font-bold text-sm hover:bg-blue-400 transition-colors flex items-center justify-center space-x-2 shadow-lg shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isUpdating ? <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" /> : <StartIcon className="w-4 h-4" />}
+                        <span>{isUpdating ? "Claiming..." : "Claim & Start Response"}</span>
+                      </button>
+                    )}
+
+                    {["Resolved", "Closed"].includes(selectedReport.status) && (
+                      <p className="text-center text-gray-500 text-xs">
+                        This incident is already {selectedReport.status.toLowerCase()}.
+                      </p>
                     )}
                   </div>
 
                   {/* Safety Note */}
                   <div className="p-2 bg-yellow-950/20 border border-yellow-900/30 rounded-lg flex items-start space-x-2">
                     <WarningIcon className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
-                    <p className="text-gray-400 text-[10px] leading-relaxed">Ensure your safety first. If the scene is unstable, request backup via the Command Center before proceeding.</p>
+                    <p className="text-gray-400 text-[10px] leading-relaxed">
+                      Ensure your safety first. If the scene is unstable, request backup via the Command Center before proceeding.
+                    </p>
                   </div>
                 </div>
 
                 {/* Footer */}
                 <div className="flex items-center justify-end p-4 border-t border-gray-800 shrink-0">
-                  <button onClick={closeModal} className="px-4 py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-xs hover:border-gray-500 transition-colors">Close</button>
+                  <button onClick={closeModal} className="px-4 py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-xs hover:border-gray-500 transition-colors">
+                    Close
+                  </button>
                 </div>
               </motion.div>
             </div>
@@ -484,7 +705,15 @@ const SupportTeamDashboardInner: React.FC = () => {
       {/* Back to top */}
       <AnimatePresence>
         {showBackToTop && (
-          <motion.button initial={{ opacity: 0, scale: 0, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0, y: 20 }} onClick={scrollToTop} className="fixed bottom-4 right-4 z-40 w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-blue-400 transition-colors"><KeyboardArrowUpIcon className="w-5 h-5" /></motion.button>
+          <motion.button
+            initial={{ opacity: 0, scale: 0, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0, y: 20 }}
+            onClick={scrollToTop}
+            className="fixed bottom-4 right-4 z-40 w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-blue-400 transition-colors"
+          >
+            <KeyboardArrowUpIcon className="w-5 h-5" />
+          </motion.button>
         )}
       </AnimatePresence>
     </div>
