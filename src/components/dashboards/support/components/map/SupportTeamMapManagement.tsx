@@ -3,6 +3,8 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
+import axios, { AxiosError } from "axios";
+import type { InternalAxiosRequestConfig } from "axios";
 import {
   Map as MapIcon,
   LocationOn as LocationIcon,
@@ -28,6 +30,34 @@ import {
   Security as SecurityIcon,
   Assignment as AssignmentIcon,
 } from "@mui/icons-material";
+
+/* ============================================================
+   API CLIENT
+   ============================================================ */
+const API_BASE_URL =
+  (import.meta as any)?.env?.VITE_API_URL || "https://mongodb.g.hubfly.app";
+
+const TOKEN_KEY = "nercs2_token";
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: { "Content-Type": "application/json" },
+  timeout: 20000,
+});
+
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = localStorage.getItem(TOKEN_KEY) || localStorage.getItem("token");
+  if (token && config.headers) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+function extractErr(e: unknown, fallback: string): string {
+  const err = e as AxiosError<any>;
+  const data = err?.response?.data;
+  if (!data) return err?.message || fallback;
+  if (typeof data === "string") return data;
+  return data.message || data.error || fallback;
+}
 
 /* ============================================================
    INLINE ERROR BOUNDARY
@@ -77,6 +107,7 @@ type RiskStatus = "Submitted" | "Under Review" | "Verified" | "Assigned" | "In P
 
 interface RiskReport {
   id: string;
+  _id: string;
   reference: string;
   title: string;
   category: string;
@@ -89,6 +120,7 @@ interface RiskReport {
   reporter: string;
   reporterPhone: string;
   submittedAt: string;
+  updatedAt?: string;
   assignedTeam?: string;
   assignedTeamPhone?: string;
 }
@@ -96,10 +128,55 @@ interface RiskReport {
 type ModalType = "detail" | null;
 
 /* ============================================================
-   CONSTANTS & HELPERS
+   HELPERS
    ============================================================ */
-const STORAGE_KEY = "nercs2_risk_reports";
-const MY_TEAM_NAME = "Team Alpha (Medical)"; // Hardcoded for demo
+const asArray = <T,>(raw: unknown): T[] => {
+  if (Array.isArray(raw)) return raw as T[];
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    for (const key of ["data", "reports", "incidents", "items", "results", "records"]) {
+      if (Array.isArray(obj[key])) return obj[key] as T[];
+    }
+  }
+  return [];
+};
+
+const normalizeReport = (raw: any): RiskReport | null => {
+  const lat = Number(raw?.latitude);
+  const lng = Number(raw?.longitude);
+  if (!isFinite(lat) || !isFinite(lng)) return null;
+  return {
+    id: raw._id || raw.id || raw.reference || String(Math.random()),
+    _id: raw._id || raw.id || String(Math.random()),
+    reference: raw.reference || "—",
+    title: raw.title || "Untitled incident",
+    category: raw.category || "Other",
+    priority: (raw.priority as RiskPriority) || "Medium",
+    status: (raw.status as RiskStatus) || "Submitted",
+    description: raw.description || "",
+    location: raw.location || "—",
+    latitude: lat,
+    longitude: lng,
+    reporter: raw.reporter || raw.reporterName || "—",
+    reporterPhone: raw.reporterPhone || "—",
+    submittedAt: raw.submittedAt || raw.createdAt || "",
+    updatedAt: raw.updatedAt || raw.createdAt || "",
+    assignedTeam: raw.assignedTeam || raw.responder || undefined,
+    assignedTeamPhone: raw.assignedTeamPhone || raw.responderPhone || undefined,
+  };
+};
+
+const formatWhen = (iso?: string): string => {
+  if (!iso) return "—";
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch {
+    return iso;
+  }
+};
 
 const getPriorityColor = (priority: string) => {
   switch (priority) {
@@ -123,9 +200,13 @@ const getPriorityHex = (priority: string): string => {
 
 const getStatusColor = (status: string) => {
   switch (status) {
+    case "Submitted": return "text-yellow-400 bg-yellow-500/20 border-yellow-500/30";
+    case "Under Review": return "text-blue-400 bg-blue-500/20 border-blue-500/30";
+    case "Verified": return "text-green-400 bg-green-500/20 border-green-500/30";
     case "Assigned": return "text-purple-400 bg-purple-500/20 border-purple-500/30";
     case "In Progress": return "text-blue-400 bg-blue-500/20 border-blue-500/30";
     case "Resolved": return "text-green-400 bg-green-500/20 border-green-500/30";
+    case "Closed": return "text-gray-400 bg-gray-500/20 border-gray-500/30";
     default: return "text-gray-400 bg-gray-500/20 border-gray-500/30";
   }
 };
@@ -215,6 +296,7 @@ const SupportTeamMapManagementInner: React.FC = () => {
 
   const [reports, setReports] = useState<RiskReport[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -222,31 +304,38 @@ const SupportTeamMapManagementInner: React.FC = () => {
   const [selectedReport, setSelectedReport] = useState<RiskReport | null>(null);
   const [modalType, setModalType] = useState<ModalType>(null);
   const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; zoom?: number } | null>(null);
-  
+
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
 
   const mapRef = useRef<any>(null);
 
-  /* -------- Load Data (Filtered by My Team) -------- */
-  const loadData = useCallback(() => {
+  /* -------- Load from GET /api/risk-reports -------- */
+  const loadData = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        // Filter: Only show reports assigned to MY team, and not Closed
-        const myAssignments = (Array.isArray(parsed) ? parsed : []).filter(
-          (r: RiskReport) => r.assignedTeam === MY_TEAM_NAME && !["Resolved", "Closed"].includes(r.status)
-        ).sort((a: RiskReport, b: RiskReport) => {
-          const pOrder = { "Critical": 0, "High": 1, "Medium": 2, "Low": 3 };
-          if (pOrder[a.priority] !== pOrder[b.priority]) return pOrder[a.priority] - pOrder[b.priority];
+      const { data } = await api.get("/api/risk-reports");
+      const raw = asArray<any>(data);
+      const normalized = raw
+        .map(normalizeReport)
+        .filter((r): r is RiskReport => r !== null);
+
+      // Show every open incident responders can help with
+      const open = normalized
+        .filter((r) => !["Resolved", "Closed"].includes(r.status))
+        .sort((a, b) => {
+          const pOrder = { Critical: 0, High: 1, Medium: 2, Low: 3 } as Record<string, number>;
+          if (pOrder[a.priority] !== pOrder[b.priority])
+            return pOrder[a.priority] - pOrder[b.priority];
           return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime();
         });
-        setReports(myAssignments);
-      }
+
+      setReports(open);
     } catch (err) {
-      console.error("Failed to load assignments", err);
+      console.error("Failed to load incidents:", err);
+      setLoadError(extractErr(err, "Failed to load incidents"));
+      setReports([]);
     } finally {
       setIsLoading(false);
     }
@@ -254,8 +343,9 @@ const SupportTeamMapManagementInner: React.FC = () => {
 
   useEffect(() => {
     loadData();
-    // Auto-refresh every 20 seconds
-    const interval = setInterval(loadData, 20000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") loadData();
+    }, 20000);
     return () => clearInterval(interval);
   }, [loadData]);
 
@@ -270,9 +360,13 @@ const SupportTeamMapManagementInner: React.FC = () => {
   const filteredReports = useMemo(() => {
     const safe = Array.isArray(reports) ? reports : [];
     const q = searchQuery.toLowerCase().trim();
-    
+
     return safe.filter((r) => {
-      const matchesSearch = !q || r.title.toLowerCase().includes(q) || r.reference.toLowerCase().includes(q) || r.location.toLowerCase().includes(q);
+      const matchesSearch =
+        !q ||
+        r.title.toLowerCase().includes(q) ||
+        r.reference.toLowerCase().includes(q) ||
+        r.location.toLowerCase().includes(q);
       const matchesStatus = statusFilter === "all" || r.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
@@ -329,7 +423,9 @@ const SupportTeamMapManagementInner: React.FC = () => {
       return (
         <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-gray-950">
           <MapIcon className="w-10 h-10 text-blue-400/40 mb-2" />
-          <p className="text-gray-400 text-xs text-center">Map unavailable. Install <code className="text-blue-400">leaflet</code> + <code className="text-blue-400">react-leaflet</code>.</p>
+          <p className="text-gray-400 text-xs text-center">
+            Map unavailable. Install <code className="text-blue-400">leaflet</code> + <code className="text-blue-400">react-leaflet</code>.
+          </p>
         </div>
       );
     }
@@ -354,17 +450,34 @@ const SupportTeamMapManagementInner: React.FC = () => {
       });
 
     return (
-      <MapContainer ref={mapRef} center={[-1.9536, 30.0906]} zoom={13} scrollWheelZoom style={{ width: "100%", height: "100%" }} className="z-0">
-        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <MapContainer
+        ref={mapRef}
+        center={[-1.9536, 30.0906]}
+        zoom={13}
+        scrollWheelZoom
+        style={{ width: "100%", height: "100%" }}
+        className="z-0"
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
         <MapFlyTo useMap={useMap} target={flyTarget} />
 
         {filteredReports.map((report) => (
-          <React.Fragment key={report.id}>
-            {/* Glowing ring for active incidents */}
+          <React.Fragment key={report._id}>
             {report.priority === "Critical" && (
-              <Circle center={[report.latitude, report.longitude]} radius={150} pathOptions={{ color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.15, weight: 2 }} />
+              <Circle
+                center={[report.latitude, report.longitude]}
+                radius={150}
+                pathOptions={{ color: "#ef4444", fillColor: "#ef4444", fillOpacity: 0.15, weight: 2 }}
+              />
             )}
-            <Marker position={[report.latitude, report.longitude]} icon={buildIcon(getPriorityHex(report.priority))} eventHandlers={{ click: () => handleSelectReport(report) }}>
+            <Marker
+              position={[report.latitude, report.longitude]}
+              icon={buildIcon(getPriorityHex(report.priority))}
+              eventHandlers={{ click: () => handleSelectReport(report) }}
+            >
               <Popup>
                 <div style={{ minWidth: 220, fontFamily: "inherit" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
@@ -374,9 +487,29 @@ const SupportTeamMapManagementInner: React.FC = () => {
                   <div style={{ fontWeight: 600, color: "#111", fontSize: 13, marginBottom: 4 }}>{report.title}</div>
                   <div style={{ fontSize: 11, color: "#555", marginBottom: 2 }}><strong>Status:</strong> {report.status}</div>
                   <div style={{ fontSize: 11, color: "#555", marginBottom: 6 }}><strong>Location:</strong> {report.location}</div>
-                  
-                  {/* Navigate Button inside popup */}
-                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${report.latitude},${report.longitude}`} target="_blank" rel="noopener noreferrer" style={{ display: "block", textAlign: "center", background: "#22c55e", color: "#fff", textDecoration: "none", padding: "4px 10px", borderRadius: 6, fontWeight: 600, fontSize: 11 }}>Navigate to Scene</a>
+                  {report.assignedTeam && (
+                    <div style={{ fontSize: 10, color: "#7c3aed", fontWeight: 600, marginBottom: 6 }}>
+                      Assigned: {report.assignedTeam}
+                    </div>
+                  )}
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${report.latitude},${report.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "block",
+                      textAlign: "center",
+                      background: "#22c55e",
+                      color: "#fff",
+                      textDecoration: "none",
+                      padding: "4px 10px",
+                      borderRadius: 6,
+                      fontWeight: 600,
+                      fontSize: 11,
+                    }}
+                  >
+                    Navigate to Scene
+                  </a>
                 </div>
               </Popup>
             </Marker>
@@ -407,21 +540,41 @@ const SupportTeamMapManagementInner: React.FC = () => {
               <h1 className="text-white font-bold text-lg sm:text-2xl md:text-3xl">Team <span className="text-blue-400">Map</span></h1>
               <p className="text-gray-400 text-[10px] sm:text-sm flex items-center space-x-1">
                 <LiveIcon className="w-3 h-3 text-blue-500 animate-pulse" />
-                <span>{MY_TEAM_NAME} · {stats.total} active assignments</span>
+                <span>{stats.total} open · {stats.critical} critical · {stats.inProgress} in progress</span>
               </p>
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            <button onClick={handleFitAll} className="flex items-center space-x-1 px-3 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-400 transition-colors text-xs sm:text-sm font-semibold shadow-lg shadow-blue-500/20">
+            <button
+              onClick={loadData}
+              disabled={isLoading}
+              className="flex items-center space-x-1 px-3 py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg hover:border-blue-400 hover:text-blue-400 transition-colors text-xs sm:text-sm font-semibold disabled:opacity-50"
+              title="Refresh"
+            >
+              <RefreshIcon className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">{isLoading ? "Loading…" : "Refresh"}</span>
+            </button>
+            <button
+              onClick={handleFitAll}
+              className="flex items-center space-x-1 px-3 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-400 transition-colors text-xs sm:text-sm font-semibold shadow-lg shadow-blue-500/20"
+            >
               <GpsFixedIcon className="w-4 h-4" />
               <span>Fit All</span>
             </button>
           </div>
         </motion.div>
 
+        {/* LOAD ERROR */}
+        {loadError && !isLoading && (
+          <div className="mb-3 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm flex items-center justify-between">
+            <span>{loadError}</span>
+            <button onClick={loadData} className="text-red-300 hover:text-white text-xs underline">Retry</button>
+          </div>
+        )}
+
         {/* MAIN LAYOUT: MAP + SIDEBAR */}
         <div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-125">
-          
+
           {/* MAP AREA */}
           <motion.div variants={itemVariants} initial="hidden" animate="visible" className="flex-1 relative bg-gray-900/50 border border-gray-800 rounded-xl overflow-hidden min-h-87.5 lg:min-h-full">
             <div className="absolute inset-0">{renderMap()}</div>
@@ -431,6 +584,19 @@ const SupportTeamMapManagementInner: React.FC = () => {
               <button onClick={() => { const map = mapRef.current?.getMap?.() ?? mapRef.current; map?.zoomIn?.(); }} className="w-8 h-8 bg-black/80 border border-gray-700 rounded-lg flex items-center justify-center text-white hover:border-blue-400 hover:text-blue-400 transition-colors backdrop-blur-sm"><ZoomInIcon className="w-4 h-4" /></button>
               <button onClick={() => { const map = mapRef.current?.getMap?.() ?? mapRef.current; map?.zoomOut?.(); }} className="w-8 h-8 bg-black/80 border border-gray-700 rounded-lg flex items-center justify-center text-white hover:border-blue-400 hover:text-blue-400 transition-colors backdrop-blur-sm"><ZoomOutIcon className="w-4 h-4" /></button>
               <button onClick={() => setShowSidebar((v) => !v)} className="w-8 h-8 bg-black/80 border border-gray-700 rounded-lg flex items-center justify-center text-white hover:border-blue-400 hover:text-blue-400 transition-colors backdrop-blur-sm lg:hidden"><LayersIcon className="w-4 h-4" /></button>
+            </div>
+
+            {/* Legend */}
+            <div className="absolute bottom-2 left-2 z-400 bg-black/85 backdrop-blur-sm border border-gray-700 rounded-lg p-2">
+              <p className="text-white text-[9px] font-bold uppercase tracking-wider mb-1">Priority</p>
+              <div className="space-y-0.5">
+                {(["Critical", "High", "Medium", "Low"] as const).map((p) => (
+                  <div key={p} className="flex items-center space-x-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ background: getPriorityHex(p) }} />
+                    <span className="text-gray-300 text-[9px]">{p}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Selected Report Card */}
@@ -446,7 +612,7 @@ const SupportTeamMapManagementInner: React.FC = () => {
                     <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border ${getPriorityColor(selectedReport.priority)}`}>{selectedReport.priority}</span>
                     <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border ${getStatusColor(selectedReport.status)}`}>{selectedReport.status}</span>
                   </div>
-                  
+
                   <div className="flex items-center space-x-1.5 mt-2">
                     <button onClick={() => openDetail(selectedReport)} className="flex-1 px-2 py-1.5 bg-gray-800 text-white rounded-lg font-semibold text-[10px] hover:bg-gray-700 transition-colors">Details</button>
                     <a href={`https://www.google.com/maps/dir/?api=1&destination=${selectedReport.latitude},${selectedReport.longitude}`} target="_blank" rel="noopener noreferrer" className="flex-1 px-2 py-1.5 bg-green-500 text-white rounded-lg font-bold text-[10px] hover:bg-green-400 transition-colors flex items-center justify-center space-x-1">
@@ -458,20 +624,27 @@ const SupportTeamMapManagementInner: React.FC = () => {
             </AnimatePresence>
           </motion.div>
 
-          {/* SIDEBAR — Active List */}
+          {/* SIDEBAR — Open Incidents */}
           <motion.div variants={itemVariants} initial="hidden" animate="visible" className={`lg:w-80 xl:w-96 bg-gray-900/50 border border-gray-800 rounded-xl overflow-hidden flex flex-col ${showSidebar ? "" : "hidden lg:flex"}`}>
             <div className="p-3 border-b border-gray-800 space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-white font-bold text-sm flex items-center space-x-1.5"><AssignmentIcon className="w-4 h-4 text-blue-500" /> <span>My Assignments</span></h3>
-                <button onClick={loadData} className="p-1 text-gray-400 hover:text-blue-400"><RefreshIcon className="w-4 h-4" /></button>
+                <h3 className="text-white font-bold text-sm flex items-center space-x-1.5">
+                  <AssignmentIcon className="w-4 h-4 text-blue-500" /> <span>Open Incidents</span>
+                </h3>
+                <button onClick={loadData} className="p-1 text-gray-400 hover:text-blue-400">
+                  <RefreshIcon className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+                </button>
               </div>
               <div className="relative">
                 <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500" />
-                <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search assignments..." className="w-full pl-7 pr-2 py-1.5 bg-gray-950 border border-gray-700 rounded-lg text-white text-xs placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search incidents..." className="w-full pl-7 pr-2 py-1.5 bg-gray-950 border border-gray-700 rounded-lg text-white text-xs placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-400" />
               </div>
               <div className="flex gap-2">
                 <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="flex-1 px-2 py-1.5 bg-gray-950 border border-gray-700 rounded-lg text-white text-[10px] focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
                   <option value="all">All Statuses</option>
+                  <option value="Submitted">Submitted</option>
+                  <option value="Under Review">Under Review</option>
+                  <option value="Verified">Verified</option>
                   <option value="Assigned">Assigned</option>
                   <option value="In Progress">In Progress</option>
                 </select>
@@ -480,22 +653,43 @@ const SupportTeamMapManagementInner: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto p-2 space-y-1.5 max-h-100 lg:max-h-none">
-              {isLoading && <div className="text-center py-8 text-gray-500 text-xs"><div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin mx-auto mb-2" /><span>Loading assignments...</span></div>}
-              
+              {isLoading && (
+                <div className="text-center py-8 text-gray-500 text-xs">
+                  <div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                  <span>Loading incidents...</span>
+                </div>
+              )}
+
               {!isLoading && filteredReports.map((report) => (
-                <button key={report.id} onClick={() => handleSelectReport(report)} className={`w-full text-left p-2.5 rounded-lg border transition-colors ${selectedReport?.id === report.id ? "bg-blue-950/30 border-blue-500/50" : "bg-gray-950 border-gray-800 hover:border-blue-400/50"}`}>
+                <button
+                  key={report._id}
+                  onClick={() => handleSelectReport(report)}
+                  className={`w-full text-left p-2.5 rounded-lg border transition-colors ${selectedReport?._id === report._id ? "bg-blue-950/30 border-blue-500/50" : "bg-gray-950 border-gray-800 hover:border-blue-400/50"}`}
+                >
                   <div className="flex items-start justify-between gap-1 mb-1">
                     <span className="text-blue-400 font-mono text-[10px] font-semibold">{report.reference}</span>
-                    <span className="px-1.5 py-0.5 rounded text-[8px] font-bold border" style={{ color: getPriorityHex(report.priority), borderColor: `${getPriorityHex(report.priority)}40`, background: `${getPriorityHex(report.priority)}10` }}>{report.priority}</span>
+                    <span
+                      className="px-1.5 py-0.5 rounded text-[8px] font-bold border"
+                      style={{
+                        color: getPriorityHex(report.priority),
+                        borderColor: `${getPriorityHex(report.priority)}40`,
+                        background: `${getPriorityHex(report.priority)}10`,
+                      }}
+                    >
+                      {report.priority}
+                    </span>
                   </div>
                   <p className="text-white font-semibold text-[11px] leading-tight truncate">{report.title}</p>
                   <div className="flex items-center space-x-1 text-gray-500 text-[9px] mt-1">
                     <LocationIcon className="w-2.5 h-2.5" />
                     <span className="truncate">{report.location}</span>
                   </div>
-                  
+
                   <div className="mt-1.5 flex items-center justify-between">
                     <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold border ${getStatusColor(report.status)}`}>{report.status}</span>
+                    {report.assignedTeam && (
+                      <span className="text-[9px] text-purple-400 font-semibold truncate max-w-30">{report.assignedTeam}</span>
+                    )}
                   </div>
                 </button>
               ))}
@@ -503,7 +697,7 @@ const SupportTeamMapManagementInner: React.FC = () => {
               {!isLoading && filteredReports.length === 0 && (
                 <div className="text-center py-8">
                   <CheckCircleIcon className="w-8 h-8 text-green-500/30 mx-auto mb-1.5" />
-                  <p className="text-gray-500 text-xs">No active assignments.</p>
+                  <p className="text-gray-500 text-xs">No open incidents.</p>
                 </div>
               )}
             </div>
@@ -517,8 +711,14 @@ const SupportTeamMapManagementInner: React.FC = () => {
           <>
             <motion.div variants={backdropVariants} initial="hidden" animate="visible" exit="exit" className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={closeModal} />
             <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
-              <motion.div variants={modalVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-lg bg-black border border-gray-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
-                
+              <motion.div
+                variants={modalVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="w-full max-w-lg bg-black border border-gray-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
                   <div className="flex items-center space-x-2">
@@ -526,7 +726,7 @@ const SupportTeamMapManagementInner: React.FC = () => {
                       <AssignmentIcon className="w-4 h-4 text-white" />
                     </div>
                     <div>
-                      <h2 className="text-blue-400 font-bold text-sm sm:text-base">Assignment Details</h2>
+                      <h2 className="text-blue-400 font-bold text-sm sm:text-base">Incident Details</h2>
                       <p className="text-gray-500 text-[10px] sm:text-xs">{selectedReport.reference}</p>
                     </div>
                   </div>
@@ -535,45 +735,62 @@ const SupportTeamMapManagementInner: React.FC = () => {
 
                 {/* Body */}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                  
                   <div className="flex flex-wrap gap-1.5">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${getPriorityColor(selectedReport.priority)}`}>{selectedReport.priority}</span>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${getStatusColor(selectedReport.status)}`}>{selectedReport.status}</span>
                     <span className="px-2 py-0.5 bg-gray-900 border border-gray-700 rounded text-gray-300 text-[10px] flex items-center space-x-1">
-                       {getCategoryIcon(selectedReport.category)} <span>{selectedReport.category}</span>
+                      {getCategoryIcon(selectedReport.category)} <span>{selectedReport.category}</span>
                     </span>
                   </div>
 
                   <div>
                     <h3 className="text-blue-400 font-bold text-[10px] uppercase tracking-wider mb-1">Description</h3>
-                    <p className="text-gray-300 text-sm leading-relaxed p-3 bg-gray-950 border border-gray-800 rounded-lg">{selectedReport.description}</p>
+                    <p className="text-gray-300 text-sm leading-relaxed p-3 bg-gray-950 border border-gray-800 rounded-lg">
+                      {selectedReport.description || "—"}
+                    </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="p-3 bg-gray-950 border border-gray-800 rounded-lg">
-                      <p className="text-blue-400 text-[10px] font-semibold uppercase mb-1 flex items-center space-x-1"><PersonIcon className="w-3 h-3" /><span>Reporter</span></p>
+                      <p className="text-blue-400 text-[10px] font-semibold uppercase mb-1 flex items-center space-x-1">
+                        <PersonIcon className="w-3 h-3" /><span>Reporter</span>
+                      </p>
                       <p className="text-white text-sm">{selectedReport.reporter}</p>
-                      <a href={`tel:${selectedReport.reporterPhone}`} className="text-gray-400 text-xs hover:text-green-400 mt-1 flex items-center space-x-1"><PhoneIcon className="w-3 h-3" /> <span>Call Reporter</span></a>
+                      <a href={`tel:${selectedReport.reporterPhone}`} className="text-gray-400 text-xs hover:text-green-400 mt-1 flex items-center space-x-1">
+                        <PhoneIcon className="w-3 h-3" /> <span>Call Reporter</span>
+                      </a>
                     </div>
                     <div className="p-3 bg-gray-950 border border-gray-800 rounded-lg">
-                      <p className="text-blue-400 text-[10px] font-semibold uppercase mb-1 flex items-center space-x-1"><AccessTimeIcon className="w-3 h-3" /><span>Reported</span></p>
-                      <p className="text-white text-sm">{selectedReport.submittedAt}</p>
+                      <p className="text-blue-400 text-[10px] font-semibold uppercase mb-1 flex items-center space-x-1">
+                        <AccessTimeIcon className="w-3 h-3" /><span>Reported</span>
+                      </p>
+                      <p className="text-white text-sm">{formatWhen(selectedReport.submittedAt)}</p>
                     </div>
                   </div>
 
                   <div className="p-3 bg-gray-950 border border-gray-800 rounded-lg">
-                    <p className="text-blue-400 text-[10px] font-semibold uppercase mb-1 flex items-center space-x-1"><LocationIcon className="w-3 h-3" /><span>Location</span></p>
+                    <p className="text-blue-400 text-[10px] font-semibold uppercase mb-1 flex items-center space-x-1">
+                      <LocationIcon className="w-3 h-3" /><span>Location</span>
+                    </p>
                     <p className="text-white text-sm">{selectedReport.location}</p>
-                    <p className="text-gray-500 text-xs font-mono mt-0.5">{selectedReport.latitude.toFixed(6)}, {selectedReport.longitude.toFixed(6)}</p>
-                    
-                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${selectedReport.latitude},${selectedReport.longitude}`} target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center justify-center space-x-1 w-full py-2.5 bg-green-500 text-white rounded-lg text-xs font-bold hover:bg-green-400 transition-colors shadow-lg shadow-green-500/20">
+                    <p className="text-gray-500 text-xs font-mono mt-0.5">
+                      {selectedReport.latitude.toFixed(6)}, {selectedReport.longitude.toFixed(6)}
+                    </p>
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${selectedReport.latitude},${selectedReport.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 flex items-center justify-center space-x-1 w-full py-2.5 bg-green-500 text-white rounded-lg text-xs font-bold hover:bg-green-400 transition-colors shadow-lg shadow-green-500/20"
+                    >
                       <NavigationIcon className="w-4 h-4" /> <span>Navigate to Scene</span>
                     </a>
                   </div>
 
                   <div className="p-2 bg-yellow-950/20 border border-yellow-900/30 rounded-lg flex items-start space-x-2">
                     <WarningIcon className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
-                    <p className="text-gray-400 text-[10px] leading-relaxed">Ensure your safety first. If the scene is unstable, request backup via the Command Center before proceeding.</p>
+                    <p className="text-gray-400 text-[10px] leading-relaxed">
+                      Ensure your safety first. If the scene is unstable, request backup via the Command Center before proceeding.
+                    </p>
                   </div>
                 </div>
 
@@ -590,7 +807,15 @@ const SupportTeamMapManagementInner: React.FC = () => {
       {/* Back to top */}
       <AnimatePresence>
         {showBackToTop && (
-          <motion.button initial={{ opacity: 0, scale: 0, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0, y: 20 }} onClick={scrollToTop} className="fixed bottom-4 right-4 z-40 w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-blue-400 transition-colors"><KeyboardArrowUpIcon className="w-5 h-5" /></motion.button>
+          <motion.button
+            initial={{ opacity: 0, scale: 0, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0, y: 20 }}
+            onClick={scrollToTop}
+            className="fixed bottom-4 right-4 z-40 w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-blue-400 transition-colors"
+          >
+            <KeyboardArrowUpIcon className="w-5 h-5" />
+          </motion.button>
         )}
       </AnimatePresence>
 

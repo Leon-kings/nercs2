@@ -219,11 +219,6 @@ const COORDINATOR_LINKS: NavLinkItem[] = [
     path: "/emergence/reports",
     icon: <ReportIcon fontSize="small" />,
   },
-  {
-    label: "Contacts",
-    path: "/emergence/contacts",
-    icon: <ContactsIcon fontSize="small" />,
-  },
 ];
 
 const RESPONDER_LINKS: NavLinkItem[] = [
@@ -236,17 +231,7 @@ const RESPONDER_LINKS: NavLinkItem[] = [
     label: "Live Map",
     path: "/responder/map",
     icon: <MapIcon fontSize="small" />,
-  },
-  {
-    label: "Team Reports",
-    path: "/responder/reports",
-    icon: <AssignmentIcon fontSize="small" />,
-  },
-  {
-    label: "Contacts",
-    path: "/responder/contacts",
-    icon: <ContactsIcon fontSize="small" />,
-  },
+  }
 ];
 
 const RESIDENT_LINKS: NavLinkItem[] = [
