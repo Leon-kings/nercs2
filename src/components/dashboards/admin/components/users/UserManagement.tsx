@@ -1,8 +1,6 @@
-// // pages/admin/UserManagement.tsx
-// "use client";
-
-// import React, { useState, useEffect, useMemo } from "react";
+// import React, { useState, useEffect, useMemo, useCallback } from "react";
 // import { motion, AnimatePresence, type Variants } from "framer-motion";
+// import axios from "axios";
 // import {
 //   People as PeopleIcon,
 //   PersonAdd as PersonAddIcon,
@@ -33,6 +31,21 @@
 //   KeyboardArrowRight as KeyboardArrowRightIcon,
 //   MoreVert as MoreVertIcon,
 // } from "@mui/icons-material";
+
+// /* ============================================================
+//    API CLIENT
+//    ============================================================ */
+// const api = axios.create({
+//   baseURL: "https://mongodb.g.hubfly.app",
+//   headers: { "Content-Type": "application/json" },
+// });
+
+// api.interceptors.request.use((config) => {
+//   const token =
+//     localStorage.getItem("token") || localStorage.getItem("nercs2_token");
+//   if (token) config.headers.Authorization = `Bearer ${token}`;
+//   return config;
+// });
 
 // /* ============================================================
 //    INLINE ERROR BOUNDARY
@@ -147,116 +160,89 @@
 // const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
 
 // /* ============================================================
-//    DEMO DATA
+//    NORMALIZATION (API → UI)
 //    ============================================================ */
-// const DEMO_USERS: ManagedUser[] = [
-//   {
-//     id: "u1",
-//     name: "Aline Uwase",
-//     email: "aline.uwase@example.com",
-//     phone: "0788123456",
-//     neighborhood: "Kimironko, Gasabo",
-//     role: "Resident",
-//     status: "Active",
-//     emailVerified: true,
-//     createdAt: "2024-01-15",
-//     lastLogin: "2024-06-01 09:12",
-//     reportsCount: 8,
-//   },
-//   {
-//     id: "u2",
-//     name: "Eric Mugisha",
-//     email: "eric.mugisha@example.com",
-//     phone: "0788234567",
-//     neighborhood: "Remera, Gasabo",
-//     role: "Responder",
-//     status: "Active",
-//     emailVerified: true,
-//     createdAt: "2024-02-03",
-//     lastLogin: "2024-06-01 08:40",
-//     reportsCount: 3,
-//   },
-//   {
-//     id: "u3",
-//     name: "Diane Keza",
-//     email: "diane.keza@example.com",
-//     phone: "0788345678",
-//     neighborhood: "Kacyiru, Gasabo",
-//     role: "EmergencyCoordinator",
-//     status: "Active",
-//     emailVerified: true,
-//     createdAt: "2024-02-20",
-//     lastLogin: "2024-05-31 17:25",
-//     reportsCount: 0,
-//   },
-//   {
-//     id: "u4",
-//     name: "Jean Paul N.",
-//     email: "jeanpaul.n@example.com",
-//     phone: "0788456789",
-//     neighborhood: "Nyarutarama, Gasabo",
-//     role: "Resident",
-//     status: "Suspended",
-//     emailVerified: false,
-//     createdAt: "2024-03-10",
-//     lastLogin: "2024-05-25 14:10",
-//     reportsCount: 2,
-//   },
-//   {
-//     id: "u5",
-//     name: "Claudine N.",
-//     email: "claudine.n@example.com",
-//     phone: "0788567890",
-//     neighborhood: "Kibagabaga, Gasabo",
-//     role: "Administrator",
-//     status: "Active",
-//     emailVerified: true,
-//     createdAt: "2024-01-05",
-//     lastLogin: "2024-06-01 07:55",
-//     reportsCount: 0,
-//   },
-//   {
-//     id: "u6",
-//     name: "Patrick Habimana",
-//     email: "patrick.h@example.com",
-//     phone: "0788678901",
-//     neighborhood: "Kicukiro, Kicukiro",
-//     role: "Resident",
-//     status: "Pending",
-//     emailVerified: false,
-//     createdAt: "2024-05-28",
-//     reportsCount: 0,
-//   },
-//   {
-//     id: "u7",
-//     name: "Sandrine Iradukunda",
-//     email: "sandrine.i@example.com",
-//     phone: "0788789012",
-//     neighborhood: "Gikondo, Kicukiro",
-//     role: "Responder",
-//     status: "Active",
-//     emailVerified: true,
-//     createdAt: "2024-04-12",
-//     lastLogin: "2024-05-30 21:05",
-//     reportsCount: 5,
-//   },
-//   {
-//     id: "u8",
-//     name: "Emmanuel Nkusi",
-//     email: "emmanuel.n@example.com",
-//     phone: "0788890123",
-//     neighborhood: "Nyamirambo, Nyarugenge",
-//     role: "Resident",
-//     status: "Inactive",
-//     emailVerified: true,
-//     createdAt: "2024-03-22",
-//     lastLogin: "2024-04-15 11:30",
-//     reportsCount: 1,
-//   },
-// ];
+// interface RawApiUser {
+//   _id?: string;
+//   id?: string;
+//   fullName?: string;
+//   name?: string;
+//   email?: string;
+//   phone?: string;
+//   neighborhood?: string;
+//   role?: string;
+//   isActive?: boolean;
+//   status?: string;
+//   agreeToTerms?: boolean;
+//   emailVerified?: boolean;
+//   lastLogin?: string;
+//   createdAt?: string;
+//   updatedAt?: string;
+//   reportsCount?: number;
+// }
+
+// const asArray = <T,>(raw: unknown): T[] => {
+//   if (Array.isArray(raw)) return raw as T[];
+//   if (raw && typeof raw === "object") {
+//     const obj = raw as Record<string, unknown>;
+//     for (const key of ["data", "users", "items", "results", "records"]) {
+//       if (Array.isArray(obj[key])) return obj[key] as T[];
+//     }
+//   }
+//   return [];
+// };
+
+// const toIsoDate = (iso?: string): string => {
+//   if (!iso) return "—";
+//   try {
+//     const d = new Date(iso);
+//     if (isNaN(d.getTime())) return iso;
+//     return d.toISOString().slice(0, 10);
+//   } catch {
+//     return iso;
+//   }
+// };
+
+// const toDateTime = (iso?: string): string => {
+//   if (!iso) return "";
+//   try {
+//     const d = new Date(iso);
+//     if (isNaN(d.getTime())) return iso;
+//     const pad = (n: number) => String(n).padStart(2, "0");
+//     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+//   } catch {
+//     return iso;
+//   }
+// };
+
+// const normalizeUser = (raw: RawApiUser): ManagedUser => {
+//   const status: UserStatus = (() => {
+//     if (raw.status === "Active" || raw.status === "Inactive" || raw.status === "Suspended" || raw.status === "Pending") {
+//       return raw.status as UserStatus;
+//     }
+//     if (raw.isActive === true) return "Active";
+//     if (raw.isActive === false) return "Inactive";
+//     return "Pending";
+//   })();
+
+//   return {
+//     id: raw._id || raw.id || String(Math.random()),
+//     name: raw.fullName || raw.name || "Unknown",
+//     email: raw.email || "—",
+//     phone: raw.phone || "—",
+//     neighborhood: raw.neighborhood || "—",
+//     role: (raw.role as UserRole) || "Resident",
+//     status,
+//     emailVerified:
+//       raw.emailVerified !== undefined ? raw.emailVerified : !!raw.agreeToTerms,
+//     createdAt: toIsoDate(raw.createdAt),
+//     lastLogin: raw.lastLogin ? toDateTime(raw.lastLogin) : undefined,
+//     reportsCount: raw.reportsCount ?? 0,
+//   };
+// };
 
 // /* ============================================================
-//    HELPERS
+//    VALIDATORS
 //    ============================================================ */
 // const validateEmail = (email: string) =>
 //   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -358,7 +344,6 @@
 //     transition: { staggerChildren: 0.06, delayChildren: 0.1 },
 //   },
 // };
-
 // const itemVariants: Variants = {
 //   hidden: { opacity: 0, y: 20 },
 //   visible: {
@@ -367,7 +352,6 @@
 //     transition: { type: "spring", stiffness: 200, damping: 24 },
 //   },
 // };
-
 // const modalVariants: Variants = {
 //   hidden: { opacity: 0, scale: 0.95, y: 30 },
 //   visible: {
@@ -378,7 +362,6 @@
 //   },
 //   exit: { opacity: 0, scale: 0.95, y: 30, transition: { duration: 0.2 } },
 // };
-
 // const backdropVariants = {
 //   hidden: { opacity: 0 },
 //   visible: { opacity: 1 },
@@ -391,6 +374,9 @@
 // const UserManagementInner: React.FC = () => {
 //   const [users, setUsers] = useState<ManagedUser[]>([]);
 //   const [isLoading, setIsLoading] = useState(true);
+//   const [loadError, setLoadError] = useState<string | null>(null);
+//   const [isSubmitting, setIsSubmitting] = useState(false);
+//   const [submitError, setSubmitError] = useState<string | null>(null);
 
 //   // Filters
 //   const [searchQuery, setSearchQuery] = useState("");
@@ -409,20 +395,36 @@
 //   const [showPassword, setShowPassword] = useState(false);
 //   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-//   // Action menu state (for mobile row actions)
+//   // Action menu state
 //   const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
 
 //   // Back-to-top
 //   const [showBackToTop, setShowBackToTop] = useState(false);
 
-//   /* -------- Load users -------- */
-//   useEffect(() => {
-//     const timer = setTimeout(() => {
-//       setUsers(DEMO_USERS);
+//   /* -------- Fetch users from API -------- */
+//   const fetchUsers = useCallback(async () => {
+//     setIsLoading(true);
+//     setLoadError(null);
+//     try {
+//       const res = await api.get("/api/users");
+//       const raw = asArray<RawApiUser>(res?.data);
+//       setUsers(raw.map(normalizeUser));
+//     } catch (err: any) {
+//       console.error("Fetch users failed:", err);
+//       setLoadError(
+//         err?.response?.data?.message ||
+//           err?.message ||
+//           "Failed to load users."
+//       );
+//       setUsers([]);
+//     } finally {
 //       setIsLoading(false);
-//     }, 600);
-//     return () => clearTimeout(timer);
+//     }
 //   }, []);
+
+//   useEffect(() => {
+//     fetchUsers();
+//   }, [fetchUsers]);
 
 //   /* -------- Scroll listener -------- */
 //   useEffect(() => {
@@ -497,7 +499,6 @@
 //     return pages;
 //   }, [totalPages, safeCurrentPage]);
 
-//   /* -------- Reset filters when list changes -------- */
 //   useEffect(() => {
 //     if (safeCurrentPage !== currentPage) setCurrentPage(safeCurrentPage);
 //   }, [safeCurrentPage, currentPage]);
@@ -506,6 +507,7 @@
 //   const openCreate = () => {
 //     setFormData(emptyForm);
 //     setFormErrors({});
+//     setSubmitError(null);
 //     setSelectedUser(null);
 //     setShowPassword(false);
 //     setShowConfirmPassword(false);
@@ -526,6 +528,7 @@
 //       emailVerified: user.emailVerified,
 //     });
 //     setFormErrors({});
+//     setSubmitError(null);
 //     setShowPassword(false);
 //     setShowConfirmPassword(false);
 //     setModalType("edit");
@@ -546,6 +549,7 @@
 //     setSelectedUser(null);
 //     setFormData(emptyForm);
 //     setFormErrors({});
+//     setSubmitError(null);
 //     setShowPassword(false);
 //     setShowConfirmPassword(false);
 //   };
@@ -578,7 +582,6 @@
 //       else if (formData.confirmPassword !== formData.password)
 //         errors.confirmPassword = "Passwords do not match";
 //     } else if (formData.password) {
-//       // Editing but changing password
 //       if (!validatePassword(formData.password))
 //         errors.password =
 //           "Min 8 chars with uppercase, lowercase, and a number";
@@ -592,7 +595,7 @@
 //   };
 
 //   const handleFormChange = (
-//     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+//     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
 //   ) => {
 //     const { name, value, type } = e.target;
 //     const checked = (e.target as HTMLInputElement).checked;
@@ -608,32 +611,51 @@
 //     }
 //   };
 
-//   const handleCreateSubmit = (e: React.FormEvent) => {
+//   /* -------- CREATE (POST /api/users) -------- */
+//   const handleCreateSubmit = async (e: React.FormEvent) => {
 //     e.preventDefault();
 //     const errors = validateForm(false);
 //     if (Object.keys(errors).length > 0) {
 //       setFormErrors(errors);
 //       return;
 //     }
-//     const newUser: ManagedUser = {
-//       id: `u${Date.now()}`,
-//       name: formData.name.trim(),
-//       email: formData.email.trim().toLowerCase(),
-//       phone: formData.phone.trim(),
-//       neighborhood: formData.neighborhood.trim(),
-//       role: formData.role,
-//       status: formData.status,
-//       emailVerified: formData.emailVerified,
-//       createdAt: new Date().toISOString().slice(0, 10),
-//       lastLogin: undefined,
-//       reportsCount: 0,
-//     };
-//     setUsers((prev) => [newUser, ...(Array.isArray(prev) ? prev : [])]);
-//     setCurrentPage(1);
-//     closeModal();
+//     setIsSubmitting(true);
+//     setSubmitError(null);
+
+//     try {
+//       const payload = {
+//         fullName: formData.name.trim(),
+//         email: formData.email.trim().toLowerCase(),
+//         phone: formData.phone.trim(),
+//         neighborhood: formData.neighborhood.trim(),
+//         role: formData.role,
+//         isActive: formData.status === "Active",
+//         password: formData.password,
+//         agreeToTerms: true,
+//         emailVerified: formData.emailVerified,
+//       };
+//       const res = await api.post("/api/users", payload);
+//       if (res.data?.success === false) {
+//         throw new Error(res.data?.message || "Failed to create user");
+//       }
+//       setCurrentPage(1);
+//       closeModal();
+//       await fetchUsers();
+//     } catch (err: any) {
+//       console.error("Create user failed:", err);
+//       setSubmitError(
+//         err?.response?.data?.message ||
+//           err?.response?.data?.error ||
+//           err?.message ||
+//           "Failed to create user."
+//       );
+//     } finally {
+//       setIsSubmitting(false);
+//     }
 //   };
 
-//   const handleEditSubmit = (e: React.FormEvent) => {
+//   /* -------- UPDATE (PUT /api/users/:id) -------- */
+//   const handleEditSubmit = async (e: React.FormEvent) => {
 //     e.preventDefault();
 //     if (!selectedUser) return;
 //     const errors = validateForm(true);
@@ -641,50 +663,78 @@
 //       setFormErrors(errors);
 //       return;
 //     }
-//     setUsers((prev) =>
-//       (Array.isArray(prev) ? prev : []).map((u) =>
-//         u.id === selectedUser.id
-//           ? {
-//               ...u,
-//               name: formData.name.trim(),
-//               email: formData.email.trim().toLowerCase(),
-//               phone: formData.phone.trim(),
-//               neighborhood: formData.neighborhood.trim(),
-//               role: formData.role,
-//               status: formData.status,
-//               emailVerified: formData.emailVerified,
-//             }
-//           : u,
-//       ),
-//     );
-//     closeModal();
+//     setIsSubmitting(true);
+//     setSubmitError(null);
+
+//     try {
+//       const payload: any = {
+//         fullName: formData.name.trim(),
+//         email: formData.email.trim().toLowerCase(),
+//         phone: formData.phone.trim(),
+//         neighborhood: formData.neighborhood.trim(),
+//         role: formData.role,
+//         isActive: formData.status === "Active",
+//         emailVerified: formData.emailVerified,
+//       };
+//       if (formData.password) payload.password = formData.password;
+
+//       const res = await api.put(`/api/users/${selectedUser.id}`, payload);
+//       if (res.data?.success === false) {
+//         throw new Error(res.data?.message || "Failed to update user");
+//       }
+//       closeModal();
+//       await fetchUsers();
+//     } catch (err: any) {
+//       console.error("Update user failed:", err);
+//       setSubmitError(
+//         err?.response?.data?.message ||
+//           err?.response?.data?.error ||
+//           err?.message ||
+//           "Failed to update user."
+//       );
+//     } finally {
+//       setIsSubmitting(false);
+//     }
 //   };
 
-//   const handleDelete = () => {
+//   /* -------- DELETE (DELETE /api/users/:id) -------- */
+//   const handleDelete = async () => {
 //     if (!selectedUser) return;
-//     setUsers((prev) =>
-//       (Array.isArray(prev) ? prev : []).filter(
-//         (u) => u.id !== selectedUser.id,
-//       ),
-//     );
-//     closeModal();
+//     setIsSubmitting(true);
+//     setSubmitError(null);
+//     try {
+//       const res = await api.delete(`/api/users/${selectedUser.id}`);
+//       if (res.data?.success === false) {
+//         throw new Error(res.data?.message || "Failed to delete user");
+//       }
+//       closeModal();
+//       await fetchUsers();
+//     } catch (err: any) {
+//       console.error("Delete user failed:", err);
+//       setSubmitError(
+//         err?.response?.data?.message ||
+//           err?.response?.data?.error ||
+//           err?.message ||
+//           "Failed to delete user."
+//       );
+//     } finally {
+//       setIsSubmitting(false);
+//     }
 //   };
 
-//   const handleToggleStatus = (user: ManagedUser) => {
+//   /* -------- Toggle active (PUT /api/users/:id) -------- */
+//   const handleToggleStatus = async (user: ManagedUser) => {
 //     const nextStatus: UserStatus =
-//       user.status === "Active" ? "Suspended" : "Active";
-//     setUsers((prev) =>
-//       (Array.isArray(prev) ? prev : []).map((u) =>
-//         u.id === user.id ? { ...u, status: nextStatus } : u,
-//       ),
-//     );
+//       user.status === "Active" ? "Inactive" : "Active";
 //     setOpenActionMenuId(null);
-//   };
-
-//   const handleResendVerification = (user: ManagedUser) => {
-//     // In a real app this would POST to /api/users/:id/resend-verification
-//     setOpenActionMenuId(null);
-//     alert(`Verification email re-sent to ${user.email} (demo).`);
+//     try {
+//       await api.put(`/api/users/${user.id}`, {
+//         isActive: nextStatus === "Active",
+//       });
+//       await fetchUsers();
+//     } catch (err) {
+//       console.error("Toggle status failed:", err);
+//     }
 //   };
 
 //   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
@@ -751,18 +801,17 @@
 //               className="flex items-center space-x-1.5 xs:space-x-2"
 //             >
 //               <button
-//                 onClick={() => {
-//                   setIsLoading(true);
-//                   setTimeout(() => {
-//                     setUsers(DEMO_USERS);
-//                     setIsLoading(false);
-//                   }, 400);
-//                 }}
-//                 className="flex items-center justify-center space-x-1 px-2 xs:px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg hover:border-blue-400 hover:text-blue-400 transition-colors text-[10px] xs:text-xs sm:text-sm"
+//                 onClick={fetchUsers}
+//                 disabled={isLoading}
+//                 className="flex items-center justify-center space-x-1 px-2 xs:px-2.5 sm:px-3 py-1.5 sm:py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg hover:border-blue-400 hover:text-blue-400 transition-colors text-[10px] xs:text-xs sm:text-sm disabled:opacity-50"
 //                 aria-label="Refresh"
 //               >
-//                 <RefreshIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-//                 <span className="hidden xs:inline">Refresh</span>
+//                 <RefreshIcon
+//                   className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLoading ? "animate-spin" : ""}`}
+//                 />
+//                 <span className="hidden xs:inline">
+//                   {isLoading ? "Loading…" : "Refresh"}
+//                 </span>
 //               </button>
 //               <button
 //                 onClick={openCreate}
@@ -815,6 +864,19 @@
 //             bgColor="bg-red-400/10 border-red-400/20"
 //           />
 //         </motion.div>
+
+//         {/* ---------- LOAD ERROR ---------- */}
+//         {loadError && !isLoading && (
+//           <div className="mb-3 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm flex items-center justify-between">
+//             <span>{loadError}</span>
+//             <button
+//               onClick={fetchUsers}
+//               className="text-red-300 hover:text-white text-xs underline"
+//             >
+//               Retry
+//             </button>
+//           </div>
+//         )}
 
 //         {/* ---------- FILTERS BAR ---------- */}
 //         <motion.div
@@ -1010,7 +1072,7 @@
 //                       <td className="py-2.5 px-3">
 //                         <span
 //                           className={`inline-flex items-center space-x-1 px-1.5 xs:px-2 py-0.5 rounded text-[9px] xs:text-[10px] font-semibold border ${getRoleColor(
-//                             user.role,
+//                             user.role
 //                           )}`}
 //                         >
 //                           {getRoleIcon(user.role)}
@@ -1022,12 +1084,12 @@
 //                       <td className="py-2.5 px-3">
 //                         <span
 //                           className={`inline-flex items-center space-x-1 px-1.5 xs:px-2 py-0.5 rounded text-[9px] xs:text-[10px] font-semibold border ${getStatusColor(
-//                             user.status,
+//                             user.status
 //                           )}`}
 //                         >
 //                           <span
 //                             className={`w-1.5 h-1.5 rounded-full ${getStatusDot(
-//                               user.status,
+//                               user.status
 //                             )}`}
 //                           />
 //                           <span>{user.status}</span>
@@ -1127,7 +1189,7 @@
 //                       onClick={(e) => {
 //                         e.stopPropagation();
 //                         setOpenActionMenuId(
-//                           openActionMenuId === user.id ? null : user.id,
+//                           openActionMenuId === user.id ? null : user.id
 //                         );
 //                       }}
 //                       className="p-1 text-gray-400 hover:text-white transition-colors"
@@ -1167,7 +1229,6 @@
 //                           </MenuItem>
 //                           <MenuItem
 //                             onClick={() => {
-//                               setOpenActionMenuId(null);
 //                               handleToggleStatus(user);
 //                             }}
 //                             icon={
@@ -1185,18 +1246,6 @@
 //                           >
 //                             {user.status === "Active" ? "Suspend" : "Activate"}
 //                           </MenuItem>
-//                           {!user.emailVerified && (
-//                             <MenuItem
-//                               onClick={() => {
-//                                 setOpenActionMenuId(null);
-//                                 handleResendVerification(user);
-//                               }}
-//                               icon={<EmailIcon className="w-4 h-4" />}
-//                               color="text-blue-400"
-//                             >
-//                               Resend verification
-//                             </MenuItem>
-//                           )}
 //                           <MenuItem
 //                             onClick={() => {
 //                               setOpenActionMenuId(null);
@@ -1217,7 +1266,7 @@
 //                 <div className="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-gray-800">
 //                   <span
 //                     className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[9px] font-semibold border ${getRoleColor(
-//                       user.role,
+//                       user.role
 //                     )}`}
 //                   >
 //                     {getRoleIcon(user.role)}
@@ -1225,12 +1274,12 @@
 //                   </span>
 //                   <span
 //                     className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[9px] font-semibold border ${getStatusColor(
-//                       user.status,
+//                       user.status
 //                     )}`}
 //                   >
 //                     <span
 //                       className={`w-1.5 h-1.5 rounded-full ${getStatusDot(
-//                         user.status,
+//                         user.status
 //                       )}`}
 //                     />
 //                     <span>{user.status}</span>
@@ -1290,7 +1339,7 @@
 //                   >
 //                     {p}
 //                   </button>
-//                 ),
+//                 )
 //               )}
 //             </div>
 
@@ -1382,6 +1431,12 @@
 
 //                 {/* Body */}
 //                 <div className="flex-1 overflow-y-auto p-3 xs:p-4 sm:p-5">
+//                   {submitError && (modalType === "create" || modalType === "edit" || modalType === "delete") && (
+//                     <div className="mb-3 p-2.5 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-[10px] xs:text-xs">
+//                       {submitError}
+//                     </div>
+//                   )}
+
 //                   {/* CREATE / EDIT */}
 //                   {(modalType === "create" || modalType === "edit") && (
 //                     <form
@@ -1453,7 +1508,6 @@
 //                         />
 //                       </div>
 
-//                       {/* Password fields (create: required; edit: optional) */}
 //                       <FormField
 //                         label={
 //                           modalType === "edit"
@@ -1521,13 +1575,20 @@
 
 //                       <motion.button
 //                         type="submit"
-//                         whileHover={{ scale: 1.01 }}
-//                         whileTap={{ scale: 0.99 }}
-//                         className="w-full py-2 xs:py-2.5 bg-blue-400 text-black rounded-lg font-semibold text-[11px] xs:text-xs sm:text-sm hover:bg-blue-300 transition-colors"
+//                         disabled={isSubmitting}
+//                         whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
+//                         whileTap={{ scale: isSubmitting ? 1 : 0.99 }}
+//                         className="w-full py-2 xs:py-2.5 bg-blue-400 text-black rounded-lg font-semibold text-[11px] xs:text-xs sm:text-sm hover:bg-blue-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
 //                       >
-//                         {modalType === "create"
-//                           ? "Create User"
-//                           : "Save Changes"}
+//                         {isSubmitting ? (
+//                           <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+//                         ) : (
+//                           <span>
+//                             {modalType === "create"
+//                               ? "Create User"
+//                               : "Save Changes"}
+//                           </span>
+//                         )}
 //                       </motion.button>
 //                     </form>
 //                   )}
@@ -1557,7 +1618,7 @@
 //                       <div className="flex flex-wrap gap-1.5">
 //                         <span
 //                           className={`inline-flex items-center space-x-1 px-2 py-1 rounded text-[10px] xs:text-xs font-semibold border ${getRoleColor(
-//                             selectedUser.role,
+//                             selectedUser.role
 //                           )}`}
 //                         >
 //                           {getRoleIcon(selectedUser.role)}
@@ -1565,12 +1626,12 @@
 //                         </span>
 //                         <span
 //                           className={`inline-flex items-center space-x-1 px-2 py-1 rounded text-[10px] xs:text-xs font-semibold border ${getStatusColor(
-//                             selectedUser.status,
+//                             selectedUser.status
 //                           )}`}
 //                         >
 //                           <span
 //                             className={`w-1.5 h-1.5 rounded-full ${getStatusDot(
-//                               selectedUser.status,
+//                               selectedUser.status
 //                             )}`}
 //                           />
 //                           <span>{selectedUser.status}</span>
@@ -1627,21 +1688,25 @@
 //                           {selectedUser.name}
 //                         </span>{" "}
 //                         ({selectedUser.email}). This action cannot be undone.
-//                         All their reports will remain in the system but will no
-//                         longer be linked to an active account.
 //                       </p>
 //                       <div className="flex items-center justify-center space-x-2 pt-2">
 //                         <button
 //                           onClick={closeModal}
-//                           className="px-4 py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-[11px] xs:text-xs sm:text-sm hover:border-gray-600 transition-colors"
+//                           disabled={isSubmitting}
+//                           className="px-4 py-2 bg-gray-900 border border-gray-700 text-gray-300 rounded-lg font-semibold text-[11px] xs:text-xs sm:text-sm hover:border-gray-600 transition-colors disabled:opacity-50"
 //                         >
 //                           Cancel
 //                         </button>
 //                         <button
 //                           onClick={handleDelete}
-//                           className="px-4 py-2 bg-red-500 text-white rounded-lg font-semibold text-[11px] xs:text-xs sm:text-sm hover:bg-red-400 transition-colors"
+//                           disabled={isSubmitting}
+//                           className="px-4 py-2 bg-red-500 text-white rounded-lg font-semibold text-[11px] xs:text-xs sm:text-sm hover:bg-red-400 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
 //                         >
-//                           Delete User
+//                           {isSubmitting ? (
+//                             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+//                           ) : (
+//                             <span>Delete User</span>
+//                           )}
 //                         </button>
 //                       </div>
 //                     </div>
@@ -1707,7 +1772,6 @@
 // /* ============================================================
 //    SUB-COMPONENTS
 //    ============================================================ */
-
 // const StatCard: React.FC<{
 //   label: string;
 //   value: number;
@@ -1902,9 +1966,6 @@
 
 
 
-// pages/admin/UserManagement.tsx
-"use client";
-
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import axios from "axios";
@@ -2043,7 +2104,6 @@ interface UserFormData {
   status: UserStatus;
   password: string;
   confirmPassword: string;
-  emailVerified: boolean;
 }
 
 interface FormErrors {
@@ -2064,6 +2124,9 @@ const ROLES: UserRole[] = [
 
 const STATUSES: UserStatus[] = ["Active", "Inactive", "Suspended", "Pending"];
 
+// Edit form only offers Active/Inactive because the schema stores a boolean.
+const EDIT_STATUSES: UserStatus[] = ["Active", "Inactive"];
+
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
 
 /* ============================================================
@@ -2082,7 +2145,7 @@ interface RawApiUser {
   status?: string;
   agreeToTerms?: boolean;
   emailVerified?: boolean;
-  lastLogin?: string;
+  lastLogin?: string | null;
   createdAt?: string;
   updatedAt?: string;
   reportsCount?: number;
@@ -2124,7 +2187,12 @@ const toDateTime = (iso?: string): string => {
 
 const normalizeUser = (raw: RawApiUser): ManagedUser => {
   const status: UserStatus = (() => {
-    if (raw.status === "Active" || raw.status === "Inactive" || raw.status === "Suspended" || raw.status === "Pending") {
+    if (
+      raw.status === "Active" ||
+      raw.status === "Inactive" ||
+      raw.status === "Suspended" ||
+      raw.status === "Pending"
+    ) {
       return raw.status as UserStatus;
     }
     if (raw.isActive === true) return "Active";
@@ -2238,7 +2306,6 @@ const emptyForm: UserFormData = {
   status: "Active",
   password: "",
   confirmPassword: "",
-  emailVerified: false,
 };
 
 /* ============================================================
@@ -2397,7 +2464,11 @@ const UserManagementInner: React.FC = () => {
     } else {
       pages.push(1);
       if (current > 3) pages.push("…");
-      for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) {
+      for (
+        let i = Math.max(2, current - 1);
+        i <= Math.min(total - 1, current + 1);
+        i++
+      ) {
         pages.push(i);
       }
       if (current < total - 2) pages.push("…");
@@ -2423,16 +2494,19 @@ const UserManagementInner: React.FC = () => {
 
   const openEdit = (user: ManagedUser) => {
     setSelectedUser(user);
+    // Map any non-Active status to Inactive for the edit form,
+    // since the schema only stores isActive.
+    const editableStatus: UserStatus =
+      user.status === "Active" ? "Active" : "Inactive";
     setFormData({
       name: user.name,
       email: user.email,
       phone: user.phone,
       neighborhood: user.neighborhood,
       role: user.role,
-      status: user.status,
+      status: editableStatus,
       password: "",
       confirmPassword: "",
-      emailVerified: user.emailVerified,
     });
     setFormErrors({});
     setSubmitError(null);
@@ -2465,8 +2539,8 @@ const UserManagementInner: React.FC = () => {
   const validateForm = (isEdit: boolean): FormErrors => {
     const errors: FormErrors = {};
     if (!formData.name.trim()) errors.name = "Full name is required";
-    else if (formData.name.trim().length < 2)
-      errors.name = "Name must be at least 2 characters";
+    else if (formData.name.trim().length < 3)
+      errors.name = "Name must be at least 3 characters";
 
     if (!formData.email.trim()) errors.email = "Email is required";
     else if (!validateEmail(formData.email))
@@ -2530,16 +2604,16 @@ const UserManagementInner: React.FC = () => {
     setSubmitError(null);
 
     try {
+      // Payload matches the Mongoose User schema exactly.
       const payload = {
         fullName: formData.name.trim(),
         email: formData.email.trim().toLowerCase(),
         phone: formData.phone.trim(),
         neighborhood: formData.neighborhood.trim(),
-        role: formData.role,
-        isActive: formData.status === "Active",
         password: formData.password,
+        role: formData.role,
         agreeToTerms: true,
-        emailVerified: formData.emailVerified,
+        isActive: formData.status === "Active",
       };
       const res = await api.post("/api/users", payload);
       if (res.data?.success === false) {
@@ -2574,6 +2648,8 @@ const UserManagementInner: React.FC = () => {
     setSubmitError(null);
 
     try {
+      // Only schema-accepted fields are sent. Role is sent explicitly so
+      // role changes persist through the controller.
       const payload: any = {
         fullName: formData.name.trim(),
         email: formData.email.trim().toLowerCase(),
@@ -2581,7 +2657,6 @@ const UserManagementInner: React.FC = () => {
         neighborhood: formData.neighborhood.trim(),
         role: formData.role,
         isActive: formData.status === "Active",
-        emailVerified: formData.emailVerified,
       };
       if (formData.password) payload.password = formData.password;
 
@@ -2741,7 +2816,9 @@ const UserManagementInner: React.FC = () => {
           <StatCard
             label="Total Users"
             value={stats.total}
-            icon={<PeopleIcon className="w-4 h-4 xs:w-5 xs:h-5 sm:w-6 sm:h-6" />}
+            icon={
+              <PeopleIcon className="w-4 h-4 xs:w-5 xs:h-5 sm:w-6 sm:h-6" />
+            }
             color="text-blue-400"
             bgColor="bg-blue-400/10 border-blue-400/20"
           />
@@ -2766,7 +2843,9 @@ const UserManagementInner: React.FC = () => {
           <StatCard
             label="Suspended"
             value={stats.suspended}
-            icon={<BlockIcon className="w-4 h-4 xs:w-5 xs:h-5 sm:w-6 sm:h-6" />}
+            icon={
+              <BlockIcon className="w-4 h-4 xs:w-5 xs:h-5 sm:w-6 sm:h-6" />
+            }
             color="text-red-400"
             bgColor="bg-red-400/10 border-red-400/20"
           />
@@ -2864,8 +2943,10 @@ const UserManagementInner: React.FC = () => {
             <span>
               Showing{" "}
               <span className="text-white font-semibold">
-                {filteredUsers.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1}–
-                {Math.min(safeCurrentPage * pageSize, filteredUsers.length)}
+                {filteredUsers.length === 0
+                  ? 0
+                  : (safeCurrentPage - 1) * pageSize + 1}
+                –{Math.min(safeCurrentPage * pageSize, filteredUsers.length)}
               </span>{" "}
               of{" "}
               <span className="text-white font-semibold">
@@ -3338,11 +3419,14 @@ const UserManagementInner: React.FC = () => {
 
                 {/* Body */}
                 <div className="flex-1 overflow-y-auto p-3 xs:p-4 sm:p-5">
-                  {submitError && (modalType === "create" || modalType === "edit" || modalType === "delete") && (
-                    <div className="mb-3 p-2.5 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-[10px] xs:text-xs">
-                      {submitError}
-                    </div>
-                  )}
+                  {submitError &&
+                    (modalType === "create" ||
+                      modalType === "edit" ||
+                      modalType === "delete") && (
+                      <div className="mb-3 p-2.5 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-[10px] xs:text-xs">
+                        {submitError}
+                      </div>
+                    )}
 
                   {/* CREATE / EDIT */}
                   {(modalType === "create" || modalType === "edit") && (
@@ -3408,7 +3492,10 @@ const UserManagementInner: React.FC = () => {
                           name="status"
                           value={formData.status}
                           onChange={handleFormChange}
-                          options={STATUSES.map((s) => ({
+                          options={(modalType === "edit"
+                            ? EDIT_STATUSES
+                            : STATUSES
+                          ).map((s) => ({
                             value: s,
                             label: s,
                           }))}
@@ -3466,19 +3553,6 @@ const UserManagementInner: React.FC = () => {
                           </button>
                         }
                       />
-
-                      <label className="flex items-start space-x-2 p-2 bg-gray-950 border border-gray-800 rounded-lg cursor-pointer">
-                        <input
-                          type="checkbox"
-                          name="emailVerified"
-                          checked={formData.emailVerified}
-                          onChange={handleFormChange}
-                          className="mt-0.5 w-4 h-4 rounded border-gray-600 bg-black text-blue-500 focus:ring-blue-500 focus:ring-offset-black"
-                        />
-                        <span className="text-gray-300 text-[10px] xs:text-xs sm:text-sm leading-relaxed">
-                          Mark email as verified
-                        </span>
-                      </label>
 
                       <motion.button
                         type="submit"
@@ -3694,7 +3768,9 @@ const StatCard: React.FC<{
         {icon}
       </div>
     </div>
-    <div className={`font-bold text-lg xs:text-xl sm:text-2xl md:text-3xl ${color}`}>
+    <div
+      className={`font-bold text-lg xs:text-xl sm:text-2xl md:text-3xl ${color}`}
+    >
       {value}
     </div>
     <div className="text-white font-semibold text-[10px] xs:text-[11px] sm:text-xs md:text-sm mt-0.5">
